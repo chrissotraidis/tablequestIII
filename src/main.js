@@ -107,7 +107,7 @@ function applyQuality() {
 function applyFloorLook() {
     renderer.toneMappingExposure = game.world?.rig?.exposure ?? 1.1;
     postfx.applyGrade(game.world?.rig?.grade || {});
-    captureFloorReflections();
+    // 5.3: reflections are captured by prepareFloorGPU once the capture's shaders are compiled
 }
 
 // 5.0: reflections come from the floor itself. A cube camera in the middle of
@@ -152,6 +152,64 @@ function captureFloorReflections() {
     } catch (error) { gameLog('render.reflections-failed', { message: String(error?.message || error) }, 'warn'); }
 }
 
+/** Compile the shaders a draw will need without blocking the main thread. compileAsync creates the
+ *  programs synchronously and only waits for the driver asynchronously, so scene overrides need
+ *  to hold for the synchronous part only. */
+function compileWithout(cam, overrides) {
+    const saved = {};
+    for (const k in overrides) { saved[k] = scene[k]; scene[k] = overrides[k]; }
+    try { return compileAsyncSafe(cam); } finally { Object.assign(scene, saved); }
+}
+
+/** renderer.compileAsync, except a material disposed while its shader compiles (the floor
+ *  changed underneath, e.g. starting a game while the menu backdrop compiles) counts as done.
+ *  three's own poll throws on it from a timer and the promise never settles. */
+function compileAsyncSafe(cam) {
+    const materials = renderer.compile(scene, cam);
+    const parallel = renderer.extensions.get('KHR_parallel_shader_compile') !== null;
+    return new Promise(resolve => {
+        const check = () => {
+            for (const m of materials) { const program = renderer.properties.get(m).currentProgram; if (!program || program.isReady()) materials.delete(m); }
+            if (materials.size === 0) resolve(); else setTimeout(check, 10);
+        };
+        if (parallel) check(); else setTimeout(check, 10); // without the extension, isReady() would block
+    });
+}
+
+/**
+ * 5.3: get a freshly loaded floor ready for the GPU without freezing the page.
+ * Every part of the shader key is matched to the real draw: output colour space
+ * (PostFX's linear buffers), the environment map (none for the reflection
+ * capture, the captured one for play), fog (none on the tool layer), and
+ * pooled or off-hand objects that are hidden until used. Before, the reflection
+ * capture and first frames compiled everything synchronously (a ~700 ms freeze
+ * entering the menu) and pooled effects compiled mid-fight.
+ * Returns false if isCurrent() turns false (the player moved on).
+ */
+async function prepareFloorGPU(isCurrent) {
+    const previousTarget = renderer.getRenderTarget();
+    const target = postfx.enabled ? postfx.composer.readBuffer : null; // post-processing off draws to the screen
+    if (reflectionKey !== game.world) {
+        const vmVisible = game.vmRoot.visible; game.vmRoot.visible = false;
+        renderer.setRenderTarget(postfx.composer.readBuffer); // the capture draws into a linear cube target
+        let pending;
+        try { pending = compileWithout(camera, { environment: null }); } finally { game.vmRoot.visible = vmVisible; renderer.setRenderTarget(previousTarget); }
+        await pending;
+        if (!isCurrent()) return false;
+        captureFloorReflections();
+    }
+    const hidden = [];
+    scene.traverse(o => { if (!o.visible) { hidden.push(o); o.visible = true; } });
+    renderer.setRenderTarget(target);
+    let world, tools;
+    try {
+        world = compileAsyncSafe(camera);
+        tools = compileWithout(postfx.vmCamera, { fog: null, background: null }); // PostFX.withoutBackground
+    } finally { for (const o of hidden) o.visible = false; renderer.setRenderTarget(previousTarget); }
+    await Promise.all([world, tools]);
+    return isCurrent();
+}
+
 // ------------------------------------------------------------------ STATE
 
 let state = 'boot-memory'; // boot-memory, boot-title, menu, intro, play, pause, transition, gameover, victory
@@ -174,6 +232,21 @@ let introStartedAt = 0;
 let introScrollSeconds = 72;
 let levelSnapshot = null;
 let menuBackdrop = false; // MODERN: Floor 1 loaded as the menu's live scene
+let menuBackdropPending = false;
+/** 5.3: the menu appears first; the Lobby backdrop is built on the next frames and its
+ *  shaders compile without blocking, then the dolly fades in behind the menu. */
+function prepareMenuBackdrop() {
+    menuBackdropPending = true;
+    const stillWanted = () => state === 'menu' || state === 'intro';
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (!stillWanted() || menuBackdrop) { menuBackdropPending = false; return; }
+        game.player = null; game.loadLevel(0, { keepStats: false, silent: true }); applyFloorLook();
+        const world = game.world;
+        prepareFloorGPU(() => game.world === world)
+            .catch(error => { gameLog('render.backdrop-prepare-failed', { message: String(error?.message || error) }, 'warn'); captureFloorReflections(); return true; })
+            .then(ok => { menuBackdropPending = false; if (ok && game.world === world && stillWanted()) { menuBackdrop = true; menuCamT = 0; } });
+    }));
+}
 let generationPlayerOpen = false; // suspend hidden modern rendering while an older build owns the screen
 let audioMeterOn = false;  // MODERN M6.3: on-screen audio debug meter (harness)
 let turbo = 1;             // MODERN M7.1: simulation steps per frame in test mode (harness only)
@@ -313,7 +386,7 @@ function setState(next) {
             exitPointerLock();
             menuSub = null;
             // MODERN: the Lobby is the live backdrop (loaded silently: no music, no card)
-            if (!menuBackdrop) { game.player = null; game.loadLevel(0, { keepStats: false, silent: true }); applyFloorLook(); renderer.compile(scene, camera); menuBackdrop = true; }
+            if (!menuBackdrop && !menuBackdropPending) prepareMenuBackdrop();
             menuCamT = 0;
             $('menu-highscore').textContent = Number(highScore || 0).toLocaleString();
             renderMenu();
@@ -911,31 +984,7 @@ function showLoading(idx, then, dur = 3400) {
         const started = performance.now();
         game.vmRoot.visible = true;
         game.updateCameraAndViewmodel(0, game.time);
-        // 5.3: compileAsync only visits visible objects, so pooled effects (flash sprites,
-        // particles, projectiles) and the four tools not in hand used to compile their
-        // shaders mid-fight, the first time they appeared. Unhide them for the compile
-        // only; no frame is drawn while loading, and each is re-hidden right after.
-        const hidden = [];
-        scene.traverse(o => { if (!o.visible) { hidden.push(o); o.visible = true; } });
-        // The game draws into PostFX's linear buffers, and output colour space is part of the
-        // shader key, so compile against that target (compiling for the screen made sRGB
-        // variants that play never uses).
-        const previousTarget = renderer.getRenderTarget();
-        renderer.setRenderTarget(postfx.enabled ? postfx.composer.readBuffer : null); // post-processing off draws to the screen
-        try {
-            await renderer.compileAsync(scene, camera);
-            if (loadingNext === then) {
-                // The tool layer is drawn without fog or background (PostFX.withoutBackground), and fog
-                // is part of the shader key, so compile it the same way. compileAsync creates the
-                // programs synchronously; only the wait for the driver is async.
-                const fog = scene.fog, background = scene.background;
-                scene.fog = null; scene.background = null;
-                let pending;
-                try { pending = renderer.compileAsync(scene, postfx.vmCamera); } finally { scene.fog = fog; scene.background = background; }
-                await pending;
-            }
-        } finally { for (const o of hidden) o.visible = false; renderer.setRenderTarget(previousTarget); }
-        if (loadingNext !== then) return;
+        if (!(await prepareFloorGPU(() => loadingNext === then))) return;
         postfx.render(game.time, 0);
         await nextPaint(); await nextPaint();
         if (loadingNext !== then) return;
