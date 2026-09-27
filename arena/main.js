@@ -532,6 +532,9 @@ for (const [weapon, color] of Object.entries({ paintbrush: 0x3479ff, sprayer: 0x
     projectileGeometries[weapon] = geometry;
     projectileMaterials[weapon] = new THREE.MeshBasicMaterial({ color, transparent: tracer, opacity: tracer ? 0.9 : 1, blending: tracer ? THREE.AdditiveBlending : THREE.NormalBlending, toneMapped: !tracer });
 }
+// 5.3: hidden stand-ins so the countdown warm-up compiles the projectile shaders (per-colour clones
+// share them); the first shot of a match used to compile them mid-fight.
+for (const weapon of Object.keys(projectileMaterials)) { const stand = new THREE.Mesh(projectileGeometries[weapon], projectileMaterials[weapon]); stand.visible = false; world.add(stand); }
 const activeProjectiles = new Set();
 
 function updateProjectileVisuals(projectiles = []) {
