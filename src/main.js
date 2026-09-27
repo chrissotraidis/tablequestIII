@@ -164,18 +164,25 @@ function captureFloorReflections() {
  */
 async function prepareFloorGPU(isCurrent) {
     const target = postfx.enabled ? postfx.composer.readBuffer : null; // post-processing off draws to the screen
+    const t = { start: performance.now() }, mark = (k) => { t[k] = Math.round(performance.now() - t.start); };
+    const programs0 = renderer.info.programs.length;
+    let textures = 0;
     if (reflectionKey !== game.world) {
         const linear = postfx.composer.readBuffer; // the capture draws into a linear cube target
         const shadows = compileShadowCasters(renderer, scene, linear); // the capture is the floor's first shadow render
         if (!(await compileGradually(renderer, scene, camera, { overrides: { environment: null }, target: linear, isCurrent }))) return false;
-        await shadows;
-        await uploadSceneTextures(renderer, scene);
-        await gpuSettled(renderer);
+        await shadows; mark('captureCompile');
+        textures = await uploadSceneTextures(renderer, scene);
+        await gpuSettled(renderer); mark('upload');
         if (!isCurrent()) return false;
-        captureFloorReflections();
+        captureFloorReflections(); mark('capture');
     }
     if (!(await compileGradually(renderer, scene, camera, { target, isCurrent }))) return false;
-    return compileGradually(renderer, scene, postfx.vmCamera, { overrides: { fog: null, background: null }, target, isCurrent }); // PostFX.withoutBackground
+    mark('worldCompile');
+    const ok = await compileGradually(renderer, scene, postfx.vmCamera, { overrides: { fog: null, background: null }, target, isCurrent }); // PostFX.withoutBackground
+    mark('toolCompile');
+    gameLog('render.prepare', { floor: game.levelIndex + 1, ...t, start: undefined, programs: renderer.info.programs.length - programs0, textures });
+    return ok;
 }
 
 // ------------------------------------------------------------------ STATE
@@ -1725,3 +1732,6 @@ console.log('%cSANDY\'S TABLE QUEST 3D — v2.0', 'color:#d9a066;font-size:16px;
 
 // Returning from the standalone Arena lands directly on the main menu.
 if (location.hash === '#menu') { clearTimeout(bootTimer); setState('menu'); }
+// 5.3 harness: #play=N deploys floor N directly (simulator checks without taps); the floor then logs
+// its usual performance.sample telemetry every 5 s.
+{ const m = /^#play=([1-6])$/.exec(location.hash); if (m) { clearTimeout(bootTimer); Promise.resolve(startGameAt(Number(m[1]) - 1)).then(() => finishLoading()); } }

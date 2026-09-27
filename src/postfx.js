@@ -129,7 +129,7 @@ export function compileShadowCasters(renderer, scene, target = null) {
 
 /** 5.3: upload a scene's textures a few per frame (each first upload queues a large copy for the
  *  GPU process; all at once, the first synchronous WebGL call afterwards waited for every one). */
-export async function uploadSceneTextures(renderer, scene, perFrame = 1) {
+export async function uploadSceneTextures(renderer, scene) {
     const pending = new Set();
     scene.traverse(o => {
         for (const m of [].concat(o.material || [])) for (const k in m) {
@@ -137,12 +137,18 @@ export async function uploadSceneTextures(renderer, scene, perFrame = 1) {
             if (t && t.isTexture && !t.isRenderTargetTexture && !t.isCubeTexture && t.image && !renderer.properties.get(t).__webglInit) pending.add(t);
         }
     });
-    let n = 0;
+    // Adaptive batches: grow while the GPU catches up within about a frame, back to one when it lags.
+    let batch = 1, inBatch = 0;
     for (const t of pending) {
         renderer.initTexture(t);
-        if (++n % perFrame === 0) await gpuSettled(renderer); // keep the GPU process free to present frames
+        if (++inBatch < batch) continue;
+        inBatch = 0;
+        const started = performance.now();
+        await gpuSettled(renderer); // keep the GPU process free to present frames
+        const waited = performance.now() - started;
+        batch = waited < 25 ? Math.min(8, batch * 2) : waited > 60 ? 1 : batch;
     }
-    return n;
+    return pending.size;
 }
 
 /** 5.3: resolves once the GPU has finished everything queued so far. getSyncParameter never blocks
