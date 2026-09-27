@@ -55,3 +55,21 @@ These are simulator results, not device results. The simulators render on this M
 - Before any tap, iOS keeps the AudioContext "interrupted". The game's audio monitor retries every few seconds and logs `audio.resume-timeout` each time. This is noise in the telemetry, not a hitch.
 
 Gate, fixed shots and collision signatures were unchanged after every commit.
+
+## Third round: iOS audio log noise and the next hitches (M3 Max MacBook Pro plus my own iPhone simulator)
+
+- **iOS audio warnings.** The once-a-second monitor retry no longer logs a request and a timeout each time. A monitor retry is now silent, and one `audio.resume-waiting` info event is logged per interruption. Resumes requested by the player log as before.
+  - iPhone simulator, 105 s with no tap: about 21 warnings before, now 1 (the start-up attempt).
+- **Floor 1 play.** The autopilot played the whole floor at 1x speed, at 1440x900 and 2x Retina.
+  - At 60 Hz there were 0 frames over 25 ms in two runs. A single 167 ms frame in a third run did not repeat.
+  - Uncapped, the Lobby spawn view was the heaviest scene at about 8 ms, and AO cost 2.3 ms of it.
+  - AO now uses 8 samples on Ultra (as High) with its buffer capped at 0.6x the window. In an in-page A/B over three rounds this saved 0.4–0.6 ms, with crops indistinguishable and fixed shots matching 5.2.
+  - Bloom resolution made no measurable difference, so it is unchanged.
+  - Whole-playthrough A/Bs were too noisy for sub-millisecond changes: other workloads moved the load average between 14 and 200.
+- **Arena.**
+  - A 60 s bot match with the local player moving and firing had 0 frames over 25 ms at 60 Hz.
+  - Uncapped, without scripted input, frames were 5.4 ms median and 9.4 ms p99, with 1.8% over 8.3 ms. Scripted Playwright input pins frames near 17 ms; that is a harness artifact.
+  - The countdown's first frames (55–170 ms uncapped) were shaders being used for the first time. Arena now warms its shaders on joining the lobby, and those frames are gone.
+  - Left as it is: one frame of about 40 ms (uncapped only) when the seven staff spawn and their geometry uploads.
+- **Telemetry.** `render.prepare` now records per-phase waits, program counts and parallel-compile support. One iPhone-simulator run showed a 2.8 s tool compile that did not reproduce (1.46 s on the repeat, the same as desktop).
+- **Disk.** The data volume hit 100% during this round (105 MB free) and blocked a commit. I removed only my own scratch files, and space recovered as other work released it.
