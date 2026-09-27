@@ -292,9 +292,9 @@ export class PostFX {
         this.composer.setSize(w, h);
         this.bloom.setSize(Math.round(w * (this.bloomScale ?? 1)), Math.round(h * (this.bloomScale ?? 1)));
         // AO runs at a fraction of the drawing-buffer size on lower presets.
-        // 5.2: capped at 0.8x the window size. AO is soft shading; at Retina 2x the half-res buffer
+        // 5.2: capped below the window size. AO is soft shading; at Retina 2x the half-res buffer
         // was still one sample per screen point and the single most expensive pass.
-        const ratio = Math.min(0.8, this.renderer.getPixelRatio() * (this.aoScale ?? 1));
+        const ratio = Math.min(0.6, this.renderer.getPixelRatio() * (this.aoScale ?? 1)); // 5.3: 0.6 (from 0.8) and 8 samples on Ultra: -0.6 ms in the Lobby view, crops indistinguishable
         this.gtao.setSize(Math.round(w * ratio), Math.round(h * ratio));
         this.grade.uniforms.aspect.value = w / h;
     }
