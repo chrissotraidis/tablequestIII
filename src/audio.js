@@ -187,6 +187,7 @@ export function initAudio() {
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
     const generation = ++contextGeneration;
     ctx.addEventListener('statechange', () => {
+        if (ctx.state === 'running') resumeWaitingLogged = false;
         gameLog('audio.context-state', { contextState: ctx.state, generation, song: currentSongName, muted, hidden: document.hidden });
     });
     G = buildGraph(ctx);
@@ -200,16 +201,22 @@ export function initAudio() {
 // A browser/device interruption can happen after the initial start gesture.
 // Resume on later gestures too, and record failures instead of swallowing them.
 let resumePending = null;
+// 5.3: the once-a-second monitor retry used to log a request and, 8 s later, a timeout warning each time.
+// On iOS the context stays interrupted until the first tap, so that repeated forever; now a monitor retry
+// logs nothing, and one info event per interruption records that it is waiting.
+let resumeWaitingLogged = false;
 export function resumeAudio(reason = 'gesture') {
     const ctx = G?.ctx;
     if (!ctx || G.offline || resumePending || !['suspended', 'interrupted'].includes(ctx.state)) return;
     const request = { ctx };
     resumePending = request;
-    gameLog('audio.resume-requested', { reason, contextState: ctx.state, song: currentSongName });
+    const quiet = reason === 'monitor';
+    if (!quiet) gameLog('audio.resume-requested', { reason, contextState: ctx.state, song: currentSongName });
     const timeout = setTimeout(() => {
         if (resumePending !== request) return;
         resumePending = null;
-        gameLog('audio.resume-timeout', { reason, contextState: ctx.state }, 'warn');
+        if (!quiet) gameLog('audio.resume-timeout', { reason, contextState: ctx.state }, 'warn');
+        else if (!resumeWaitingLogged) { resumeWaitingLogged = true; gameLog('audio.resume-waiting', { reason, contextState: ctx.state }); }
     }, 8000);
     ctx.resume().then(() => {
         if (G?.ctx === ctx) gameLog('audio.resumed', { reason, contextState: ctx.state });
