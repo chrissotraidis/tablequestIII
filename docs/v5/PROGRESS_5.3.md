@@ -26,6 +26,32 @@ All numbers were measured on the M3 Max in headless Chrome at 1440x900 and 2x de
 
 ## Known limits
 
-- Building the Floor 1 world for the menu backdrop is still synchronous, at about 300 ms. It now happens after the menu is on screen.
-- Two effect shaders in Arena are created on demand at the first paint impact. At 60 Hz vsync there is no long frame. With the GPU queue saturated (uncapped test), the driver link wait shows as one frame of about 58 ms.
 - With post-processing off, one shader still compiles on floors 1 and 6.
+
+## Follow-up: the two remaining hitches (measured on the M3 Max MacBook Pro)
+
+### Menu stall (Floor 1 backdrop)
+
+The worst frame after the menu appears went from 180–370 ms to 33–50 ms. On each browser's first page, the harness also shows one frame of about 270 ms. That is the audio device opening; in real play it opens on the key press that leaves the boot card. Four causes were found:
+
+- **Shadow type.** three swaps the deprecated PCFSoft shadow type for PCF inside its first shadow render. That changed every shader key after the warm-up had compiled them, so the first page load compiled everything twice. PCF is now set up front, which is what three renders with anyway. Screenshots match 5.2.
+- **Shadow depth shaders.** three builds these inside the shadow pass, where `renderer.compile` never sees them, so the first shadow render compiled them synchronously (about 200 ms). `compileShadowCasters` now precompiles them against matching stand-ins. The stand-ins are kept alive, carry the same map, and have no fog.
+- **GPU backlog.** The first synchronous WebGL call waited for the GPU process to finish every texture upload and shader compile queued before it. Shaders now compile a few at a time and textures upload in adaptive batches, each waiting on a non-blocking fence (`gpuSettled`).
+- **Compiler start-up.** The GPU compiler has a one-time start-up cost of about 170 ms, and building Floor 1 takes about 100 ms. Both now happen while the static boot card is shown; music starts on the title card.
+
+### Arena first-shot hitch
+
+The first projectile used to cost one frame of 57–59 ms in the uncapped stress test, 9.4 s into a match. It is gone, and at 60 Hz the worst frame is 16.8 ms. The shaders were compiled but not yet "first used": three's first draw makes synchronous uniform queries, and with a full GPU queue those waited for it. The countdown warm-up now includes hidden projectile stand-ins, compiles gradually, and makes each program's first-use queries (at most two per tick) while the GPU is idle.
+
+The uncapped stress test still shows frames of about 40 ms in the first 2.4 s of the countdown, while the warm-up runs and bodies spawn, before anyone can fire.
+
+### Simulators (Mobile Safari on iPad Pro 11-inch M5 and iPhone 17 Pro Max, iOS 26.5)
+
+These are simulator results, not device results. The simulators render on this Mac's GPU, and during testing the machine was running other heavy work (load average 80–200).
+
+- Both load to the main menu with the Lobby backdrop and no errors.
+- `#play=2` deploys Floor 2, which then runs at 55–60 fps.
+- On the iPhone simulator, Floor 2 is ready in 1.99 s (2.57 s before adaptive uploads). The `render.prepare` telemetry shows the phases: 0.49 s capture compile, 0.75 s uploads, 0.2 s capture, 0.45 s world and tool compile.
+- Before any tap, iOS keeps the AudioContext "interrupted". The game's audio monitor retries every few seconds and logs `audio.resume-timeout` each time. This is noise in the telemetry, not a hitch.
+
+Gate, fixed shots and collision signatures were unchanged after every commit.
