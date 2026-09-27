@@ -29,9 +29,9 @@ window.addEventListener('load', () => gameLog('boot.window-loaded', {
 }));
 
 // original artwork, preserved from the 199X release
-import memoryScreenUrl from './assets/memory_screen.webp'; // lossless DOS boot/memory screen
-import titleScreenUrl from './assets/title_screen.webp';   // lossless pixel-art title card
-import boxArtUrl from './assets/tableboxart2.webp';        // lossless box art (remaster edition)
+import memoryScreenUrl from './assets/memory_screen.webp'; // DOS boot/memory screen (5.3: lossy q92, visually identical, 1.3 MB -> 236 KB)
+import titleScreenUrl from './assets/title_screen.webp';   // title card (5.3: lossy q92)
+import boxArtUrl from './assets/tableboxart2.webp';        // box art, remaster edition (5.3: lossy q92)
 import menuWorkbenchUrl from './assets/menu_workbench_bg.webp';
 import menuBrushUrl from './assets/menu_paintbrush_cursor.webp';
 

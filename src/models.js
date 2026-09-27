@@ -6,7 +6,8 @@ import * as THREE from 'three';
 // original Fritos health-pickup art, ported from the 199X release
 // Use the preserved original sprite directly. The former modern WebP had
 // artifact damage around the bag and no longer matched the game.
-import fritosUrl from '../classic/src/assets/fritos.png';
+// 5.3: the same pixels as classic/src/assets/fritos.png, stored as lossless WebP (bit-identical, 45% smaller)
+import fritosUrl from './assets/fritos-bag.webp';
 
 // MODERN: every model surface is a StandardMaterial so it responds to the
 // shadowed, graded lighting rig. Default is a satin finish; builders override.
