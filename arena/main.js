@@ -13,6 +13,7 @@ import interfaceCss from './interface.css?inline';
 import { drawToolIcon } from '../src/hud.js';
 import { Effects } from '../src/effects.js';
 import { PostFX } from '../src/postfx.js';
+import { farPointLight, balanceLightLayers } from '../src/lighting.js';
 import { SHOW_HANDS, loadHandModels, makeHand } from '../src/handrig.js';
 import { loadQuality, saveQuality, pixelRatioFor } from '../src/quality.js';
 import { MuzzleFlash } from '../src/gunfx.js';
@@ -424,6 +425,10 @@ vmShadowCamera.layers.set(1);
 vmSun.shadow.bias = -0.0006; vmSun.shadow.normalBias = 0.004;
 const vmFill = new THREE.HemisphereLight(0xe8eef4, 0x4a4038, 0.25);
 for (const light of [vmKey, vmRim, vmSun, vmFill]) { light.layers.set(1); camera.add(light); }
+// 5.3: as in the campaign, the tool-only key is a far point light and zero-intensity stand-ins keep
+// the world and tool passes' light counts equal, so three stops re-deriving shader keys every frame.
+const vmSunPoint = farPointLight(vmSun, camera);
+const lightBalance = []; let lightBalanceAt = 0;
 const vmAnim = { phase: 0, lower: 0, recoil: 0, swing: 0, swap: 0, pending: null };
 // Kinematic impulses and spring constants from campaign Game.RECOIL.
 const recoil = {
@@ -607,6 +612,9 @@ function updateRoom(room) {
     if (enteringCountdown) {
         countdownDeadline = performance.now() + room.countdownMs;
         countdownValue = null;
+        // 5.3: compile the match's shaders during the countdown (the Arena never warmed up; the first
+        // paint and effects compiled mid-fight). Again shortly after, once the other staff have spawned.
+        arenaPost.warmUp().catch(()=>{}); setTimeout(()=>arenaPost.warmUp().catch(()=>{}),2500);
         if(localPlayer) { yaw=localPlayer.yaw; pitch=localPlayer.pitch; camera.position.copy(cameraTarget); }
     } else if (room.state !== 'countdown') countdownDeadline = 0;
     if (roomState?.matchId !== room.matchId) {
@@ -1376,6 +1384,7 @@ function render() {
     arenaPost.vmPass.enabled = localVmRoot.visible;
     if(localVmRoot.visible) renderAudit.viewmodelPasses++;
     renderer.info.autoReset=false;renderer.info.reset();
+    if(now-lightBalanceAt>500){lightBalanceAt=now;balanceLightLayers(scene,camera,lightBalance);} // lights come and go with players and the map
     arenaPost.render(now/1000, 0);
     render.worldCalls=renderer.info.render.calls;renderer.info.autoReset=true;
 }

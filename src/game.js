@@ -28,7 +28,7 @@ import { buildViewmodels } from './viewmodels.js';
 import { MuzzleFlash } from './gunfx.js';
 import { getRig } from './lighting.js';
 import { Effects, getSplatTextures } from './effects.js';
-import { setShadow } from './lighting.js';
+import { setShadow, farPointLight, balanceLightLayers } from './lighting.js';
 import { gameLog } from './logger.js';
 
 const ENEMY_CHAR = { g: 0, m: 1, x: 2, D: -1, G: 'boss' };
@@ -46,42 +46,6 @@ function getShadowTexture() {
     ctx.fillRect(0, 0, 64, 64);
     shadowTexture = new THREE.CanvasTexture(c);
     return shadowTexture;
-}
-
-/** 5.3: a directional light as a point light far along its direction, with no falloff. */
-function farPointLight(dir, parent) {
-    const d = new THREE.Vector3().subVectors(dir.position, dir.target.position).normalize();
-    const p = new THREE.PointLight(dir.color, dir.intensity, 0, 0);
-    p.position.copy(dir.target.position).addScaledVector(d, 1000);
-    p.layers.mask = dir.layers.mask;
-    parent.remove(dir); parent.add(p);
-    return p;
-}
-
-/**
- * 5.3: three.js keeps one light state per scene. The world pass (layer 0) and the tool pass
- * (layer 1) see different numbers of lights, so that state's version changed twice every
- * frame and every lit material re-derived its shader key on every pass: about 1.5 ms of CPU
- * and 45 MB/s of garbage per frame in combat, with no compile. Zero-intensity stand-ins make
- * the per-type counts equal; they add nothing to the image. Called after each floor loads.
- */
-function balanceLightLayers(game) {
-    const count = [{}, {}];
-    game.scene.traverseVisible(o => {
-        if (!o.isLight || o.isAmbientLight || o.userData.balance) return;
-        for (const L of [0, 1]) if (o.layers.isEnabled(L)) { const k = o.type + (o.castShadow ? '*' : ''); count[L][k] = (count[L][k] || 0) + 1; }
-    });
-    for (const l of game.lightBalance) l.visible = false;
-    const make = { PointLight: () => new THREE.PointLight(0xffffff, 0, 1, 2), DirectionalLight: () => new THREE.DirectionalLight(0xffffff, 0), HemisphereLight: () => new THREE.HemisphereLight(0, 0, 0), SpotLight: () => new THREE.SpotLight(0xffffff, 0) };
-    for (const type of Object.keys(make)) {
-        const need = (count[0][type] || 0) - (count[1][type] || 0);
-        const layer = need > 0 ? 1 : 0;
-        for (let i = 0; i < Math.abs(need); i++) {
-            let l = game.lightBalance.find(x => !x.visible && x.type === type);
-            if (!l) { l = make[type](); l.intensity = 0; l.userData.balance = true; game.camera.add(l); game.lightBalance.push(l); }
-            l.visible = true; l.layers.set(layer);
-        }
-    }
 }
 
 export class Game {
@@ -364,7 +328,7 @@ export class Game {
         this.spawnGrace = 3; // seconds before staff start noticing the intruder
         resetMix(); // MODERN M6.4: fresh mix state per floor
         this.world.group.traverse(o => { if (o.isLight) o.layers.enable(1); }); // M2: the floor's lights light the hands and tools too
-        balanceLightLayers(this);
+        balanceLightLayers(this.scene, this.camera, this.lightBalance);
         if (!silent) { // MODERN: the menu loads Floor 1 as a live backdrop without music/card
             startSong(this.level.music);
             hud.floorCard(index + 1, this.level.name, this.level.subtitle);

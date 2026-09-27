@@ -165,3 +165,41 @@ export function setShadow(obj, { cast = true, receive = true } = {}) {
     });
     return obj;
 }
+
+/** 5.3: a directional light as a point light far along its direction, with no falloff. */
+export function farPointLight(dir, parent) {
+    const d = new THREE.Vector3().subVectors(dir.position, dir.target.position).normalize();
+    const p = new THREE.PointLight(dir.color, dir.intensity, 0, 0);
+    p.position.copy(dir.target.position).addScaledVector(d, 1000);
+    p.layers.mask = dir.layers.mask;
+    parent.remove(dir); parent.add(p);
+    return p;
+}
+
+/**
+ * 5.3: three.js keeps one light state per scene. The world pass (layer 0) and the tool pass
+ * (layer 1) see different numbers of lights, so that state's version changed twice every
+ * frame and every lit material re-derived its shader key on every pass: about 1.5 ms of CPU
+ * and 45 MB/s of garbage per frame in combat, with no compile. Zero-intensity stand-ins make
+ * the per-type counts equal; they add nothing to the image. Called after each floor loads (campaign) or as lights change (Arena).
+ */
+export function balanceLightLayers(scene, holder, pool) {
+    const count = [{}, {}];
+    scene.traverseVisible(o => {
+        if (!o.isLight || o.isAmbientLight || o.userData.balance) return;
+        for (const L of [0, 1]) if (o.layers.isEnabled(L)) { const k = o.type + (o.castShadow ? '*' : ''); count[L][k] = (count[L][k] || 0) + 1; }
+    });
+    for (const l of pool) l.visible = false;
+    const make = { PointLight: () => new THREE.PointLight(0xffffff, 0, 1, 2), DirectionalLight: () => new THREE.DirectionalLight(0xffffff, 0), HemisphereLight: () => new THREE.HemisphereLight(0, 0, 0), SpotLight: () => new THREE.SpotLight(0xffffff, 0),
+        // a shadowed stand-in: 1x1 map, and its shadow camera sees only layer 31, so it draws nothing
+        'DirectionalLight*': () => { const l = new THREE.DirectionalLight(0xffffff, 0); l.castShadow = true; l.shadow.mapSize.set(1, 1); l.shadow.camera.layers.set(31); l.shadow.autoUpdate = false; l.shadow.needsUpdate = true; return l; } };
+    for (const type of Object.keys(make)) {
+        const need = (count[0][type] || 0) - (count[1][type] || 0);
+        const layer = need > 0 ? 1 : 0;
+        for (let i = 0; i < Math.abs(need); i++) {
+            let l = pool.find(x => !x.visible && x.userData.kind === type);
+            if (!l) { l = make[type](); l.intensity = 0; l.userData.balance = true; l.userData.kind = type; holder.add(l); pool.push(l); }
+            l.visible = true; l.layers.set(layer);
+        }
+    }
+}

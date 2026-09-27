@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { LEVELS } from './levels.js';
 import { getSurfaces } from './textures.js';
-import { PostFX } from './postfx.js';
+import { compileAsyncSafe as compileAsyncSafeFor, PostFX } from './postfx.js';
 import { QUALITY, QUALITY_ORDER, loadQuality, saveQuality, pixelRatioFor } from './quality.js';
 import { setTextureAnisotropy, setTextureDetail } from './textures.js';
 import { setShadowMapSize } from './lighting.js';
@@ -161,20 +161,7 @@ function compileWithout(cam, overrides) {
     try { return compileAsyncSafe(cam); } finally { Object.assign(scene, saved); }
 }
 
-/** renderer.compileAsync, except a material disposed while its shader compiles (the floor
- *  changed underneath, e.g. starting a game while the menu backdrop compiles) counts as done.
- *  three's own poll throws on it from a timer and the promise never settles. */
-function compileAsyncSafe(cam) {
-    const materials = renderer.compile(scene, cam);
-    const parallel = renderer.extensions.get('KHR_parallel_shader_compile') !== null;
-    return new Promise(resolve => {
-        const check = () => {
-            for (const m of materials) { const program = renderer.properties.get(m).currentProgram; if (!program || program.isReady()) materials.delete(m); }
-            if (materials.size === 0) resolve(); else setTimeout(check, 10);
-        };
-        if (parallel) check(); else setTimeout(check, 10); // without the extension, isReady() would block
-    });
-}
+function compileAsyncSafe(cam) { return compileAsyncSafeFor(renderer, scene, cam); }
 
 /**
  * 5.3: get a freshly loaded floor ready for the GPU without freezing the page.

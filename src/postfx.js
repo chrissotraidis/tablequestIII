@@ -87,6 +87,20 @@ export const DEFAULT_GRADE = {
     bloom: { strength: 0.35, radius: 0.4, threshold: 0.9 },
 };
 
+/** 5.3: renderer.compileAsync, except a material disposed while its shader compiles counts as done
+ *  (three's own poll throws on it from a timer and the promise never settles). */
+export function compileAsyncSafe(renderer, scene, camera) {
+    const materials = renderer.compile(scene, camera);
+    const parallel = renderer.extensions.get('KHR_parallel_shader_compile') !== null;
+    return new Promise(resolve => {
+        const check = () => {
+            for (const m of materials) { const program = renderer.properties.get(m).currentProgram; if (!program || program.isReady()) materials.delete(m); }
+            if (materials.size === 0) resolve(); else setTimeout(check, 10);
+        };
+        if (parallel) check(); else setTimeout(check, 10); // without the extension, isReady() would block
+    });
+}
+
 export class PostFX {
     constructor(renderer, scene, camera, { vmCamera = null, quality = 'high' } = {}) {
         this.renderer = renderer;
@@ -189,6 +203,22 @@ export class PostFX {
         this.performanceMode = on;
         this.bloom.enabled = !on && (this.quality?.bloom ?? true);
         if (on) this.gtao.enabled = false;
+    }
+
+    /** 5.3: compile every shader the next frames will use without blocking: hidden pooled objects
+     *  included, against the buffer the scene is drawn into, and the tool layer without fog. */
+    async warmUp() {
+        const r = this.renderer, s = this.scene, hidden = [];
+        s.traverse(o => { if (!o.visible) { hidden.push(o); o.visible = true; } });
+        const previous = r.getRenderTarget();
+        r.setRenderTarget(this.enabled ? this.composer.readBuffer : null);
+        let world, tools;
+        try {
+            world = compileAsyncSafe(r, s, this.camera);
+            const fog = s.fog, background = s.background; s.fog = null; s.background = null;
+            try { tools = compileAsyncSafe(r, s, this.vmCamera); } finally { s.fog = fog; s.background = background; }
+        } finally { for (const o of hidden) o.visible = false; r.setRenderTarget(previous); }
+        await Promise.all([world, tools]);
     }
 
     withoutBackground(draw) {
