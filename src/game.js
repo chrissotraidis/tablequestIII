@@ -48,6 +48,42 @@ function getShadowTexture() {
     return shadowTexture;
 }
 
+/** 5.3: a directional light as a point light far along its direction, with no falloff. */
+function farPointLight(dir, parent) {
+    const d = new THREE.Vector3().subVectors(dir.position, dir.target.position).normalize();
+    const p = new THREE.PointLight(dir.color, dir.intensity, 0, 0);
+    p.position.copy(dir.target.position).addScaledVector(d, 1000);
+    p.layers.mask = dir.layers.mask;
+    parent.remove(dir); parent.add(p);
+    return p;
+}
+
+/**
+ * 5.3: three.js keeps one light state per scene. The world pass (layer 0) and the tool pass
+ * (layer 1) see different numbers of lights, so that state's version changed twice every
+ * frame and every lit material re-derived its shader key on every pass: about 1.5 ms of CPU
+ * and 45 MB/s of garbage per frame in combat, with no compile. Zero-intensity stand-ins make
+ * the per-type counts equal; they add nothing to the image. Called after each floor loads.
+ */
+function balanceLightLayers(game) {
+    const count = [{}, {}];
+    game.scene.traverseVisible(o => {
+        if (!o.isLight || o.isAmbientLight || o.userData.balance) return;
+        for (const L of [0, 1]) if (o.layers.isEnabled(L)) { const k = o.type + (o.castShadow ? '*' : ''); count[L][k] = (count[L][k] || 0) + 1; }
+    });
+    for (const l of game.lightBalance) l.visible = false;
+    const make = { PointLight: () => new THREE.PointLight(0xffffff, 0, 1, 2), DirectionalLight: () => new THREE.DirectionalLight(0xffffff, 0), HemisphereLight: () => new THREE.HemisphereLight(0, 0, 0), SpotLight: () => new THREE.SpotLight(0xffffff, 0) };
+    for (const type of Object.keys(make)) {
+        const need = (count[0][type] || 0) - (count[1][type] || 0);
+        const layer = need > 0 ? 1 : 0;
+        for (let i = 0; i < Math.abs(need); i++) {
+            let l = game.lightBalance.find(x => !x.visible && x.type === type);
+            if (!l) { l = make[type](); l.intensity = 0; l.userData.balance = true; game.camera.add(l); game.lightBalance.push(l); }
+            l.visible = true; l.layers.set(layer);
+        }
+    }
+}
+
 export class Game {
     constructor(scene, camera, callbacks) {
         this.scene = scene;
@@ -170,6 +206,11 @@ export class Game {
         this.vmFill = new THREE.HemisphereLight(0xe8eef4, 0x4a4038, 0.25); this.vmFill.layers.set(1); camera.add(this.vmFill);
         // 5.1: a warm back rim so tool silhouettes separate from dark rooms
         this.vmBack = new THREE.DirectionalLight(0xffd9a8, 0.9); this.vmBack.position.set(-0.3, 0.5, -1.2); this.vmBack.target = this.vmSun.target; this.vmBack.layers.set(1); camera.add(this.vmBack);
+        // 5.3: without hands nothing needs the camera-space shadow, so the tool-only key and rim become
+        // point lights 1 km away with no falloff: the same irradiance and direction (to 0.03 degrees across
+        // a tool), but no directional lights that the world pass lacks. See balanceLightLayers.
+        if (!SHOW_HANDS) { this.vmSun = farPointLight(this.vmSun, camera); this.vmBack = farPointLight(this.vmBack, camera); }
+        this.lightBalance = [];
         camera.layers.set(0); // the world camera draws layer 0; PostFX renders layer 1 through the viewmodel camera
         // MODERN M2.4: recoil presentation per weapon. Camera kick is a visual
         // spring that fully recovers, so aim is never displaced (balance §2.2).
@@ -323,6 +364,7 @@ export class Game {
         this.spawnGrace = 3; // seconds before staff start noticing the intruder
         resetMix(); // MODERN M6.4: fresh mix state per floor
         this.world.group.traverse(o => { if (o.isLight) o.layers.enable(1); }); // M2: the floor's lights light the hands and tools too
+        balanceLightLayers(this);
         if (!silent) { // MODERN: the menu loads Floor 1 as a live backdrop without music/card
             startSong(this.level.music);
             hud.floorCard(index + 1, this.level.name, this.level.subtitle);
