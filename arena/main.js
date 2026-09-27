@@ -852,6 +852,9 @@ function connect() {
         const data = JSON.parse(event.data);
         if (data.type === 'welcome') {
             connected = true;
+            // 5.3: warm the Office's shaders (including first-use queries) while the player is in the lobby,
+            // so the countdown's first frames only meet the newly spawned staff.
+            arenaPost.warmUp().catch(()=>{});
             const resumed = reconnectAttempts > 0;
             reconnectAttempts = 0;
             if (resumed) { $('pickup-notice').textContent = 'Reconnected'; noticeUntil = performance.now() + 1500; }
