@@ -911,9 +911,30 @@ function showLoading(idx, then, dur = 3400) {
         const started = performance.now();
         game.vmRoot.visible = true;
         game.updateCameraAndViewmodel(0, game.time);
-        await renderer.compileAsync(scene, camera);
-        if (loadingNext !== then) return;
-        await renderer.compileAsync(scene, postfx.vmCamera);
+        // 5.3: compileAsync only visits visible objects, so pooled effects (flash sprites,
+        // particles, projectiles) and the four tools not in hand used to compile their
+        // shaders mid-fight, the first time they appeared. Unhide them for the compile
+        // only; no frame is drawn while loading, and each is re-hidden right after.
+        const hidden = [];
+        scene.traverse(o => { if (!o.visible) { hidden.push(o); o.visible = true; } });
+        // The game draws into PostFX's linear buffers, and output colour space is part of the
+        // shader key, so compile against that target (compiling for the screen made sRGB
+        // variants that play never uses).
+        const previousTarget = renderer.getRenderTarget();
+        renderer.setRenderTarget(postfx.enabled ? postfx.composer.readBuffer : null); // post-processing off draws to the screen
+        try {
+            await renderer.compileAsync(scene, camera);
+            if (loadingNext === then) {
+                // The tool layer is drawn without fog or background (PostFX.withoutBackground), and fog
+                // is part of the shader key, so compile it the same way. compileAsync creates the
+                // programs synchronously; only the wait for the driver is async.
+                const fog = scene.fog, background = scene.background;
+                scene.fog = null; scene.background = null;
+                let pending;
+                try { pending = renderer.compileAsync(scene, postfx.vmCamera); } finally { scene.fog = fog; scene.background = background; }
+                await pending;
+            }
+        } finally { for (const o of hidden) o.visible = false; renderer.setRenderTarget(previousTarget); }
         if (loadingNext !== then) return;
         postfx.render(game.time, 0);
         await nextPaint(); await nextPaint();
