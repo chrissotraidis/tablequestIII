@@ -100,7 +100,9 @@ export class Game {
         // three.js to recompile every shader (visible hitch), so a fixed set
         // lives in the scene permanently and gets parked under the floor.
         this.lightPool = [];
-        for (let i = 0; i < 5; i++) {
+        // 5.3: three, not five. Every pooled light is shaded on every pixel even at zero
+        // intensity; in sustained all-weapon combat no more than two are ever lit at once.
+        for (let i = 0; i < 3; i++) {
             const l = new THREE.PointLight(0xffffff, 0, 4, 1.8);
             l.position.set(0, -50, 0);
             scene.add(l);
