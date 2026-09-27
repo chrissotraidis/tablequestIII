@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { LEVELS } from './levels.js';
 import { getSurfaces } from './textures.js';
-import { compileAsyncSafe as compileAsyncSafeFor, PostFX } from './postfx.js';
+import { compileGradually, compileShadowCasters, uploadSceneTextures, gpuSettled, PostFX } from './postfx.js';
 import { QUALITY, QUALITY_ORDER, loadQuality, saveQuality, pixelRatioFor } from './quality.js';
 import { setTextureAnisotropy, setTextureDetail } from './textures.js';
 import { setShadowMapSize } from './lighting.js';
@@ -58,7 +58,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.1;
 // MODERN: shadow maps on (one directional key per floor, see lighting.js)
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap; // 5.3: three swaps PCFSoft for PCF inside its first shadow render (deprecated), which changed every shader key after the warm-up had compiled them; this is what it renders with anyway
 // Accumulate all world, viewmodel and post-processing passes for one frame so
 // performance telemetry reports the real scene cost instead of only the final quad.
 renderer.info.autoReset = false;
@@ -152,49 +152,30 @@ function captureFloorReflections() {
     } catch (error) { gameLog('render.reflections-failed', { message: String(error?.message || error) }, 'warn'); }
 }
 
-/** Compile the shaders a draw will need without blocking the main thread. compileAsync creates the
- *  programs synchronously and only waits for the driver asynchronously, so scene overrides need
- *  to hold for the synchronous part only. */
-function compileWithout(cam, overrides) {
-    const saved = {};
-    for (const k in overrides) { saved[k] = scene[k]; scene[k] = overrides[k]; }
-    try { return compileAsyncSafe(cam); } finally { Object.assign(scene, saved); }
-}
-
-function compileAsyncSafe(cam) { return compileAsyncSafeFor(renderer, scene, cam); }
-
 /**
  * 5.3: get a freshly loaded floor ready for the GPU without freezing the page.
  * Every part of the shader key is matched to the real draw: output colour space
- * (PostFX's linear buffers), the environment map (none for the reflection
- * capture, the captured one for play), fog (none on the tool layer), and
- * pooled or off-hand objects that are hidden until used. Before, the reflection
- * capture and first frames compiled everything synchronously (a ~700 ms freeze
- * entering the menu) and pooled effects compiled mid-fight.
- * Returns false if isCurrent() turns false (the player moved on).
+ * (PostFX's linear buffers), the environment map (none for the reflection capture,
+ * the captured one for play), fog (none on the tool layer and in the shadow pass),
+ * the shadow type, and the shadow pass's own depth materials. Shaders are compiled
+ * a few at a time and textures uploaded one at a time, each waiting for the GPU, so
+ * frames keep being presented. Before, entering the menu froze for 500-700 ms and
+ * pooled effects compiled mid-fight. Returns false once isCurrent() is false.
  */
 async function prepareFloorGPU(isCurrent) {
-    const previousTarget = renderer.getRenderTarget();
     const target = postfx.enabled ? postfx.composer.readBuffer : null; // post-processing off draws to the screen
     if (reflectionKey !== game.world) {
-        const vmVisible = game.vmRoot.visible; game.vmRoot.visible = false;
-        renderer.setRenderTarget(postfx.composer.readBuffer); // the capture draws into a linear cube target
-        let pending;
-        try { pending = compileWithout(camera, { environment: null }); } finally { game.vmRoot.visible = vmVisible; renderer.setRenderTarget(previousTarget); }
-        await pending;
+        const linear = postfx.composer.readBuffer; // the capture draws into a linear cube target
+        const shadows = compileShadowCasters(renderer, scene, linear); // the capture is the floor's first shadow render
+        if (!(await compileGradually(renderer, scene, camera, { overrides: { environment: null }, target: linear, isCurrent }))) return false;
+        await shadows;
+        await uploadSceneTextures(renderer, scene);
+        await gpuSettled(renderer);
         if (!isCurrent()) return false;
         captureFloorReflections();
     }
-    const hidden = [];
-    scene.traverse(o => { if (!o.visible) { hidden.push(o); o.visible = true; } });
-    renderer.setRenderTarget(target);
-    let world, tools;
-    try {
-        world = compileAsyncSafe(camera);
-        tools = compileWithout(postfx.vmCamera, { fog: null, background: null }); // PostFX.withoutBackground
-    } finally { for (const o of hidden) o.visible = false; renderer.setRenderTarget(previousTarget); }
-    await Promise.all([world, tools]);
-    return isCurrent();
+    if (!(await compileGradually(renderer, scene, camera, { target, isCurrent }))) return false;
+    return compileGradually(renderer, scene, postfx.vmCamera, { overrides: { fog: null, background: null }, target, isCurrent }); // PostFX.withoutBackground
 }
 
 // ------------------------------------------------------------------ STATE
@@ -220,11 +201,11 @@ let introScrollSeconds = 72;
 let levelSnapshot = null;
 let menuBackdrop = false; // MODERN: Floor 1 loaded as the menu's live scene
 let menuBackdropPending = false;
-/** 5.3: the menu appears first; the Lobby backdrop is built on the next frames and its
- *  shaders compile without blocking, then the dolly fades in behind the menu. */
+/** 5.3: the Lobby backdrop is built during the boot card (or, failing that, after the menu is drawn);
+ *  its shaders compile without blocking, then the dolly fades in behind the menu. */
 function prepareMenuBackdrop() {
     menuBackdropPending = true;
-    const stillWanted = () => state === 'menu' || state === 'intro';
+    const stillWanted = () => ['menu', 'intro', 'boot-memory', 'boot-title'].includes(state);
     requestAnimationFrame(() => requestAnimationFrame(() => {
         if (!stillWanted() || menuBackdrop) { menuBackdropPending = false; return; }
         game.player = null; game.loadLevel(0, { keepStats: false, silent: true }); applyFloorLook();
@@ -1267,6 +1248,9 @@ $('tube-memory').style.backgroundImage = `url(${memoryScreenUrl})`;
 $('tube-title').style.backgroundImage = `url(${titleScreenUrl})`;
 // legacy boot auto-advances (any key or click still skips; §5-E default: once per session)
 let bootTimer = setTimeout(() => { if (state === 'boot-memory') { setState('boot-title'); initAudio(); startSong('menu'); armTitleTimer(); } }, 4500);
+// 5.3: build the menu's Lobby backdrop while the static boot card is up (no music yet). Its world
+// build and the GPU compiler's one-time start-up (~100 + ~170 ms) used to land on the menu itself.
+setTimeout(() => { if (!menuBackdrop && !menuBackdropPending && (state === 'boot-memory' || state === 'boot-title')) prepareMenuBackdrop(); }, 400);
 function armTitleTimer() { clearTimeout(bootTimer); bootTimer = setTimeout(() => { if (state === 'boot-title') setState('menu'); }, 5000); }
 $('menu-boxart').src = boxArtUrl;
 $('menu-screen').style.setProperty('--menu-workbench-bg', `url(${menuWorkbenchUrl})`);

@@ -101,6 +101,116 @@ export function compileAsyncSafe(renderer, scene, camera) {
     });
 }
 
+/**
+ * 5.3: compile the shadow-map depth shaders without blocking. three builds those depth materials
+ * inside the shadow pass (one per side/alpha variant), where renderer.compile never sees them, so
+ * the first shadow render after a floor loaded compiled them synchronously (~200 ms). Each caster
+ * is pointed at an equivalent depth material for the synchronous part of the compile only; three
+ * caches programs by key, so the real shadow pass reuses the compiled programs.
+ */
+const SHADOW_SIDE = { [THREE.FrontSide]: THREE.BackSide, [THREE.BackSide]: THREE.FrontSide, [THREE.DoubleSide]: THREE.DoubleSide };
+const depthVariants = new Map(); // kept alive: disposing them would release the programs just compiled
+export function compileShadowCasters(renderer, scene, target = null) {
+    let light = null;
+    scene.traverseVisible(o => { if (!light && o.isLight && o.castShadow && !o.isPointLight && !o.userData.balance) light = o; });
+    if (!light || !renderer.shadowMap.enabled) return Promise.resolve();
+    const variants = depthVariants, swaps = [];
+    const depthFor = (m) => {
+        const own = (m.displacementMap && m.displacementScale !== 0) || (m.alphaMap && m.alphaTest > 0) || (m.map && m.alphaTest > 0) || m.alphaToCoverage === true;
+        const side = m.shadowSide !== null && m.shadowSide !== undefined ? m.shadowSide : SHADOW_SIDE[m.side];
+        // three's shared depth material also carries each caster's map, which puts a uv in the key
+        const key = own ? m.uuid : 'shared|' + side + '|' + !!m.map + '|' + !!m.alphaMap;
+        let d = variants.get(key);
+        if (!d) {
+            d = new THREE.MeshDepthMaterial(); d.side = side;
+            d.alphaMap = m.alphaMap; d.alphaTest = m.alphaToCoverage === true ? 0.5 : m.alphaTest; d.map = m.map;
+            d.displacementMap = m.displacementMap; d.displacementScale = m.displacementScale; d.displacementBias = m.displacementBias;
+            variants.set(key, d);
+        }
+        return d;
+    };
+    scene.traverseVisible(o => {
+        if (!(o.isMesh || o.isLine || o.isPoints) || !o.castShadow || Array.isArray(o.material) || !o.material) return;
+        swaps.push([o, o.material]); o.material = depthFor(o.material);
+    });
+    const fog = scene.fog; scene.fog = null; // the shadow pass renders with no scene, so no fog
+    const previous = renderer.getRenderTarget(); renderer.setRenderTarget(target); // shadow maps are linear targets
+    const materials = new Set();
+    try { for (const [o] of swaps) for (const m of renderer.compile(o, light.shadow.camera, scene)) materials.add(m); } // only the casters: a whole-scene compile also queued every lit shader at once
+    finally { for (const [o, m] of swaps) o.material = m; scene.fog = fog; renderer.setRenderTarget(previous); }
+    return programsReady(renderer, materials);
+}
+
+/** 5.3: upload a scene's textures a few per frame (each first upload queues a large copy for the
+ *  GPU process; all at once, the first synchronous WebGL call afterwards waited for every one). */
+export async function uploadSceneTextures(renderer, scene, perFrame = 1) {
+    const pending = new Set();
+    scene.traverse(o => {
+        for (const m of [].concat(o.material || [])) for (const k in m) {
+            const t = m[k];
+            if (t && t.isTexture && !t.isRenderTargetTexture && !t.isCubeTexture && t.image && !renderer.properties.get(t).__webglInit) pending.add(t);
+        }
+    });
+    let n = 0;
+    for (const t of pending) {
+        renderer.initTexture(t);
+        if (++n % perFrame === 0) await gpuSettled(renderer); // keep the GPU process free to present frames
+    }
+    return n;
+}
+
+/** 5.3: resolves once the GPU has finished everything queued so far. getSyncParameter never blocks
+ *  (its result only updates between frames), unlike the synchronous calls that used to wait. */
+export function gpuSettled(renderer, timeoutMs = 2000) {
+    const gl = renderer.getContext();
+    if (!gl.fenceSync) return Promise.resolve();
+    const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();
+    const start = performance.now();
+    return new Promise(resolve => {
+        const poll = () => {
+            if (gl.getSyncParameter(sync, gl.SYNC_STATUS) === gl.SIGNALED || performance.now() - start > timeoutMs) { gl.deleteSync(sync); resolve(); }
+            else setTimeout(poll, 8);
+        };
+        setTimeout(poll, 8);
+    });
+}
+
+/**
+ * 5.3: compile the shaders one layer of a scene needs a few at a time. Submitting a floor's ~70
+ * shaders at once kept the GPU process busy for ~300 ms, and no frame (not even CSS animation)
+ * was presented meanwhile. Only objects on the camera's layer are compiled (the tool pass used to
+ * compile fog-less copies of every world material). overrides hold for each synchronous compile.
+ */
+export async function compileGradually(renderer, scene, camera, { overrides = {}, target = null, perStep = 1, isCurrent = () => true } = {}) {
+    const objects = [];
+    scene.traverse(o => { if ((o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.material && o.layers.test(camera.layers)) objects.push(o); });
+    const materials = new Set();
+    let fresh = 0;
+    for (const o of objects) {
+        const before = renderer.info.programs.length;
+        const saved = {}, previous = renderer.getRenderTarget();
+        for (const k in overrides) { saved[k] = scene[k]; scene[k] = overrides[k]; }
+        renderer.setRenderTarget(target);
+        try { for (const m of renderer.compile(o, camera, scene)) materials.add(m); }
+        finally { Object.assign(scene, saved); renderer.setRenderTarget(previous); }
+        fresh += renderer.info.programs.length - before;
+        if (fresh >= perStep) { fresh = 0; await programsReady(renderer, materials); await gpuSettled(renderer); if (!isCurrent()) return false; }
+    }
+    await programsReady(renderer, materials);
+    return isCurrent();
+}
+
+function programsReady(renderer, materials) {
+    const parallel = renderer.extensions.get('KHR_parallel_shader_compile') !== null;
+    return new Promise(resolve => {
+        const check = () => {
+            for (const m of materials) { const program = renderer.properties.get(m).currentProgram; if (!program || program.isReady()) materials.delete(m); }
+            if (materials.size === 0) resolve(); else setTimeout(check, 10);
+        };
+        if (parallel) check(); else setTimeout(check, 10);
+    });
+}
+
 export class PostFX {
     constructor(renderer, scene, camera, { vmCamera = null, quality = 'high' } = {}) {
         this.renderer = renderer;
