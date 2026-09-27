@@ -177,11 +177,15 @@ async function prepareFloorGPU(isCurrent) {
         if (!isCurrent()) return false;
         captureFloorReflections(); mark('capture');
     }
-    if (!(await compileGradually(renderer, scene, camera, { target, isCurrent }))) return false;
+    const worldStats = {}, programsBeforeWorld = renderer.info.programs.length;
+    if (!(await compileGradually(renderer, scene, camera, { target, isCurrent, stats: worldStats }))) return false;
     mark('worldCompile');
-    const ok = await compileGradually(renderer, scene, postfx.vmCamera, { overrides: { fog: null, background: null }, target, isCurrent }); // PostFX.withoutBackground
+    const toolStats = {}, programsBeforeTools = renderer.info.programs.length;
+    const ok = await compileGradually(renderer, scene, postfx.vmCamera, { overrides: { fog: null, background: null }, target, isCurrent, stats: toolStats }); // PostFX.withoutBackground
     mark('toolCompile');
-    gameLog('render.prepare', { floor: game.levelIndex + 1, ...t, start: undefined, programs: renderer.info.programs.length - programs0, textures });
+    gameLog('render.prepare', { floor: game.levelIndex + 1, ...t, start: undefined, programs: renderer.info.programs.length - programs0, textures,
+        parallel: renderer.extensions.get('KHR_parallel_shader_compile') !== null,
+        world: { ...worldStats, programs: programsBeforeTools - programsBeforeWorld }, tools: { ...toolStats, programs: renderer.info.programs.length - programsBeforeTools } });
     return ok;
 }
 

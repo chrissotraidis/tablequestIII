@@ -173,7 +173,7 @@ export function gpuSettled(renderer, timeoutMs = 2000) {
  * was presented meanwhile. Only objects on the camera's layer are compiled (the tool pass used to
  * compile fog-less copies of every world material). overrides hold for each synchronous compile.
  */
-export async function compileGradually(renderer, scene, camera, { overrides = {}, target = null, perStep = 1, isCurrent = () => true } = {}) {
+export async function compileGradually(renderer, scene, camera, { overrides = {}, target = null, perStep = 1, isCurrent = () => true, stats = null } = {}) {
     const objects = [];
     scene.traverse(o => { if ((o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.material && o.layers.test(camera.layers)) objects.push(o); });
     const materials = new Set();
@@ -186,9 +186,16 @@ export async function compileGradually(renderer, scene, camera, { overrides = {}
         try { for (const m of renderer.compile(o, camera, scene)) materials.add(m); }
         finally { Object.assign(scene, saved); renderer.setRenderTarget(previous); }
         fresh += renderer.info.programs.length - before;
-        if (fresh >= perStep) { fresh = 0; await programsReady(renderer, materials); await gpuSettled(renderer); if (!isCurrent()) return false; }
+        if (fresh >= perStep) {
+            const w0 = performance.now();
+            fresh = 0; await programsReady(renderer, materials);
+            const w1 = performance.now(); await gpuSettled(renderer);
+            if (stats) { stats.waits = (stats.waits || 0) + 1; stats.readyMs = (stats.readyMs || 0) + (w1 - w0); stats.fenceMs = (stats.fenceMs || 0) + (performance.now() - w1); }
+            if (!isCurrent()) return false;
+        }
     }
-    await programsReady(renderer, materials);
+    const w0 = performance.now(); await programsReady(renderer, materials);
+    if (stats) { stats.objects = objects.length; stats.readyMs = Math.round((stats.readyMs || 0) + performance.now() - w0); stats.fenceMs = Math.round(stats.fenceMs || 0); }
     return isCurrent();
 }
 
