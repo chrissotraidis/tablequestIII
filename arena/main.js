@@ -775,7 +775,7 @@ function updateSnapshot(snapshot) {
         localPlayer = me;
         $('stats').textContent = `${me.kills} K · ${me.deaths} D`;
         // Keep a local weapon choice visible until the next authoritative
-        // snapshot confirms it. Replacing it on every 15 Hz snapshot made
+        // snapshot confirms it. Replacing it on every snapshot made
         // number-key switching look broken under normal network cadence.
         if (!(me.weapons || []).includes(currentWeapon)) {
             currentWeapon = me.weapon;

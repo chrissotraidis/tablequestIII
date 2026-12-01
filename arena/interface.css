@@ -218,3 +218,5 @@
 :is(.panel,#settings-dialog,#countdown) button.primary:hover:not(:disabled){background:#ffe08a}
 :is(.panel,#settings-dialog) button:is([aria-pressed=true],[aria-checked=true]){background:linear-gradient(90deg,rgba(255,211,90,.22),rgba(255,211,90,.08));border-color:#ffd35a;color:#fff;box-shadow:none}
 .panel #status,.panel [role=status]{border-left-color:#ffd35a;background:rgba(255,211,90,.06)}
+#countdown{font-family:"Roboto Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif;background:rgba(10,12,18,.94);border:1px solid rgba(255,255,255,.14);border-top:3px solid #ffd35a}
+#countdown b{font-family:inherit;font-weight:700;color:#ffd35a}
