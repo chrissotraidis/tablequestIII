@@ -1,0 +1,139 @@
+{
+  "url": "http://127.0.0.1:4195/",
+  "capturedAt": "2026-12-01T16:44:50.329Z",
+  "errors": [],
+  "metrics": {
+    "floor1-load": 685,
+    "f1-reception": {
+      "p50": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "hitches": 0,
+      "calls": 192,
+      "tris": 181208,
+      "textures": 89,
+      "geometries": 195
+    },
+    "f1-corridor": {
+      "p50": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "hitches": 0,
+      "calls": 288,
+      "tris": 248352,
+      "textures": 89,
+      "geometries": 211
+    },
+    "floor2-load": 705,
+    "f2-openplan": {
+      "p50": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "hitches": 0,
+      "calls": 380,
+      "tris": 422920,
+      "textures": 96,
+      "geometries": 238
+    },
+    "f2-desks": {
+      "p50": 16.7,
+      "p95": 16.8,
+      "p99": 16.8,
+      "hitches": 0,
+      "calls": 271,
+      "tris": 342624,
+      "textures": 96,
+      "geometries": 243
+    },
+    "floor3-load": 701,
+    "f3-archives": {
+      "p50": 16.7,
+      "p95": 16.8,
+      "p99": 16.8,
+      "hitches": 0,
+      "calls": 258,
+      "tris": 291688,
+      "textures": 87,
+      "geometries": 206
+    },
+    "f3-stacks": {
+      "p50": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "hitches": 0,
+      "calls": 235,
+      "tris": 272064,
+      "textures": 87,
+      "geometries": 220
+    },
+    "floor4-load": 690,
+    "f4-showroom": {
+      "p50": 16.7,
+      "p95": 16.8,
+      "p99": 16.8,
+      "hitches": 0,
+      "calls": 380,
+      "tris": 444872,
+      "textures": 115,
+      "geometries": 270
+    },
+    "f4-floor": {
+      "p50": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "hitches": 0,
+      "calls": 244,
+      "tris": 324212,
+      "textures": 115,
+      "geometries": 270
+    },
+    "floor5-load": 539,
+    "f5-factory": {
+      "p50": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "hitches": 0,
+      "calls": 435,
+      "tris": 515158,
+      "textures": 98,
+      "geometries": 302
+    },
+    "f5-line": {
+      "p50": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "hitches": 0,
+      "calls": 296,
+      "tris": 374238,
+      "textures": 98,
+      "geometries": 302
+    },
+    "floor6-load": 864,
+    "f6-penthouse": {
+      "p50": 16.7,
+      "p95": 16.8,
+      "p99": 16.8,
+      "hitches": 0,
+      "calls": 198,
+      "tris": 118474,
+      "textures": 101,
+      "geometries": 178
+    },
+    "f6-hall": {
+      "p50": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "hitches": 0,
+      "calls": 120,
+      "tris": 86362,
+      "textures": 101,
+      "geometries": 178
+    },
+    "arena-match": {
+      "p50": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "hitches": 0
+    }
+  }
+}

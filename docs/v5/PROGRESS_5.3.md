@@ -215,3 +215,34 @@ The Penthouse has no tables, and the counter showed a green "0/0". It now shows 
   - He deals 18 per hit, so the health on the floor absorbs 16 hits.
 - **The autopilot still loses** (24 deaths on Floor 6 in this audit, 23 in the 5.0 run). It walks straight at targets and does not dodge.
 - **Telemetry shows 0 victories in 55 played sessions.** One of them played on Floor 6. No win has been recorded on 5.x.
+## Third round (regression check on this loop's own changes)
+
+### B1 follow-up — GL errors when the Factory loaded (my regression, fixed)
+
+- A lap test over all six floors found 256 `GL_INVALID_OPERATION: Mismatch between texture format and sampler type` errors each time the Factory loaded. The pre-loop build has none.
+- **Cause:** my B1 change skipped the reflection capture on the Factory, and that capture was also the line that requested the floor's first shadow render. Frames drawn before play started sampled a shadow map that did not exist yet.
+- **Change:** the shadow render is requested for every floor before the capture decision. Errors over the sequence 1-2-3-4-5-6-1-5-6-5: 256 before, 0 after.
+
+### B8 — Destroyed shaders could still be queried (seen on the pre-loop build too, intermittent)
+
+- `GL_INVALID_VALUE: glGetProgramiv: Program object expected` appeared 12 times in some runs when a floor started while the menu backdrop was still compiling. The pre-loop build showed the same 12 in one run of three.
+- One path that produces it is closed: the shader warm-up defers a program's first-use queries to a later tick, and a floor change could destroy the program in between. The warm-up now skips destroyed programs.
+- **Status: not proven fixed.** It did not reproduce under instrumentation, and three runs right after the change still showed it before seven clean runs. Treat it as open.
+
+### Leak check
+
+Three laps of all six floors: geometry and texture counts are identical on laps two and three (195/102, 222/109, 185/97, 235/125, 256/102, 132/101), and no console errors.
+
+### Final checks
+
+- `npm run gate`: PASS.
+- Fixed shots (`shots/final-5.3`, console GL warnings now counted as errors by `tools/v5_shots.mjs`): two runs, 14 shots, 0 errors, worst p95 16.8 ms.
+- Collision signatures: bbd9de57, e5dd0df8, 473211ec, 9bcb4916, 6b1ee195, 8af52568 (unchanged).
+- Low and Medium presets render the changed surfaces correctly.
+
+## Open after this loop
+
+- B8 above.
+- M2: one unexplained 200 ms frame in the first of three Arena bot matches.
+- No Arena round has been played by two people on two networks, and I could not move a player in the headless browser (no pointer lock), so the 30 Hz and compression changes are verified by the server suites, the eight-browser smoke test, the jittered-snapshot simulation and the two probes, not by play.
+- Nothing here was judged on a real display or by ear.
