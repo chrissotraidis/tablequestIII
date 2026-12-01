@@ -152,7 +152,7 @@ function captureFloorReflections() {
         reflectionTarget?.dispose();
         reflectionTarget = env;
         scene.environment = env.texture;
-        scene.environmentIntensity = 0.32;
+        scene.environmentIntensity = w.rig?.envIntensity ?? 0.32;
         if (previous && previous !== roomEnvironment) previous.dispose?.();
     } catch (error) { gameLog('render.reflections-failed', { message: String(error?.message || error) }, 'warn'); }
 }

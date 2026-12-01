@@ -234,7 +234,7 @@ function dressPenthouse(w, g, anim) {
         if (rec.type !== 'statue') continue;
         g.add(at(cyl(0.05, 0.07, 0.12, metal(0x2a2d33, 0.4), 10), rec.x + 0.5, H - 0.1, rec.y + 0.5));
         const cone = new THREE.Mesh(new THREE.ConeGeometry(0.42, H - 0.9, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xffd35a, transparent: true, opacity: 0.04, side: THREE.DoubleSide, depthWrite: false }));
-        cone.position.set(rec.x + 0.5, (H - 0.16 + 0.85) / 2, rec.y + 0.5); cone.rotation.x = Math.PI; g.add(cone);
+        cone.position.set(rec.x + 0.5, (H - 0.16 + 0.85) / 2, rec.y + 0.5); g.add(cone); // apex at the lamp: the beam widens toward the statue (it was upside down)
     }
     const awards = ['CARTEL DESIGN AWARD 199X', 'BEST IN SHOW · PARTICLE BOARD', 'EMPLOYEE OF THE DECADE', 'ZERO DURABILITY INITIATIVE'];
     awards.forEach((a, i) => wallPlate(g, w, 4 + i * 8, 0, 0, 1, textPlane(a, { w: 1.1, h: 0.5, bg: '#2a1a1c', fg: '#ffd35a', border: '#c9a227', font: 'bold 36px "Arial Narrow", Arial', sub: 'presented to THE HEAD DESIGNER' }), 1.25));

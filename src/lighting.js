@@ -19,6 +19,7 @@
  *   windows — glass cells: { side, from, to, y0, y1 } on a boundary, or { cellType } (see exterior.js)
  *   exterior— what is outside the glass: { kind, rain, seed } or null
  *   reflections — 'studio' keeps the neutral studio environment instead of a capture of the floor
+ *   envIntensity — strength of the captured environment (0.32 when absent)
  *
  * Colours follow the classic per-floor palette (levels.js fogColor/ambient/
  * accent) so each floor keeps its mood; values were tuned against captures.
@@ -107,8 +108,10 @@ const RIGS = [
     // 6 The Penthouse — night city through glass, red executive accent
     {
         key: { dir: [0.6, 1, 1.0], color: 0xffc8b0, intensity: 2.3 },
-        ambient: { color: 0x806060, intensity: 0.09 },
-        hemi: { sky: 0xffd0c0, ground: 0x200808, intensity: 0.07 },
+        // 5.3: more fill and a stronger captured environment, so the dark panelling reads instead of going black
+        ambient: { color: 0x806060, intensity: 0.2 },
+        hemi: { sky: 0xffd0c0, ground: 0x200808, intensity: 0.18 },
+        envIntensity: 0.9,
         accents: { color: 0xff5533, intensity: 4.5, distance: 8.5, decay: 1.9 },
         fixture: 0xffd0c0,
         panels: { color: 0xffe0d0, intensity: 1.0 },
@@ -117,7 +120,7 @@ const RIGS = [
         trim: { base: 0x2a1c1c, crown: 0x1e1416, frame: 0xc9a227, beams: false, metalFrames: true },
         windows: [{ side: 'left', from: 1, to: 21, y0: 0, y1: 2.1 }, { side: 'right', from: 1, to: 21, y0: 0, y1: 2.1 }, { side: 'bottom', from: 1, to: 30, y0: 0, y1: 2.1 }],
         exterior: { kind: 'skyline-below', rain: true, seed: 0x606 },
-        grade: { tint: [1.06, 0.98, 0.98], saturation: 0.85, contrast: 1.08, vignette: 0.5, grain: 0.06, bloom: { strength: 0.4, threshold: 0.95 } },
+        grade: { tint: [1.06, 0.98, 0.98], saturation: 0.85, contrast: 1.08, vignette: 0.42, grain: 0.06, bloom: { strength: 0.4, threshold: 0.95 } },
     },
 ];
 
