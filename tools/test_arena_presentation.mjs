@@ -4,6 +4,7 @@ import {findPaintSurface} from '../arena/paint-surface.js';
 import {ClientMovement,INPUT_STEP,takeTickInputs} from '../shared/arena/client-movement.js';
 import {ServerClock,pushSample,sampleAt,MAX_DELAY_MS} from '../arena/interpolation.js';
 import {moveCircle} from '../shared/arena/movement.js';
+import {ARENA_CONFIG} from '../shared/arena/rules.js';
 const wall=new THREE.Mesh(new THREE.BoxGeometry(1,2,1),new THREE.MeshBasicMaterial());
 wall.position.set(2.5,1,2.5);wall.updateMatrixWorld(true);
 const face=findPaintSurface([wall],new THREE.Vector3(1.98,.7,2.5),new THREE.Vector3(-1,0,0));
@@ -67,11 +68,11 @@ for(let i=0;i<500;i++)prediction.step(map,{moveX:0,moveY:1,yaw:0,pitch:0},++seq)
  console.log(`  push prediction: max correction ${(withPush*100).toFixed(1)} cm (was ${(without*100).toFixed(1)} cm)`);
 }
 assert(prediction.state.x<=18.74,'Predicted movement must respect walls');
-// A remote player walking at 3.7 m/s, 15 Hz snapshots arriving 40-100 ms late
+// A remote player walking at 3.7 m/s, snapshots at the shipped rate arriving 40-100 ms late
 // in bunches, drawn at 60 Hz: every rendered frame must advance steadily.
 {
  const clock=new ServerClock(),samples=[],arrivals=[];let arriveLast=0;
- for(let t=0;t<3000;t+=1000/15){const at=Math.max(arriveLast,t+40+rand()*60);arriveLast=at;arrivals.push({at,s:{t,x:3.7*t/1000,z:0,yaw:0}});}
+ for(let t=0;t<3000;t+=1000/ARENA_CONFIG.snapshotRate){const at=Math.max(arriveLast,t+40+rand()*60);arriveLast=at;arrivals.push({at,s:{t,x:3.7*t/1000,z:0,yaw:0}});}
  let last=null,worst=0;
  for(let now=500;now<2900;now+=1000/60){
   for(const a of arrivals.filter(a=>a.at<=now && !a.used)){a.used=true;clock.sample(a.s.t,now);pushSample(samples,a.s);}

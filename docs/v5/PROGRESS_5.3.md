@@ -214,4 +214,4 @@ The Penthouse has no tables, and the counter showed a green "0/0". It now shows 
   - Table leg: 50 damage per swing with no paint, so 32 swings.
   - He deals 18 per hit, so the health on the floor absorbs 16 hits.
 - **The autopilot still loses** (24 deaths on Floor 6 in this audit, 23 in the 5.0 run). It walks straight at targets and does not dodge.
-- **Telemetry shows 0 victories in 55 played sessions**, none of which reached Floor 6 with a full run. No win has been recorded on 5.x.
+- **Telemetry shows 0 victories in 55 played sessions.** One of them played on Floor 6. No win has been recorded on 5.x.

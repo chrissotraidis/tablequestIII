@@ -1,5 +1,35 @@
 # Changelog
 
+## 2026-12-02 — 5.3: faster loading, cleaner rendering, lighter multiplayer
+
+Same floors, tools, music, intro and rules as 5.2. Collision is identical on all six floors.
+
+- **Loading and frame pacing:**
+  - the page is 4.1 MB instead of 12.3 MB (2.4 MB compressed)
+  - no shaders compile mid-fight on any floor
+  - the worst frame entering the menu went from 500–700 ms to 33–50 ms
+  - Ultra runs at 182–189 fps uncapped (was 161–172)
+- **Rendering fixes:**
+  - staff no longer draw broken (NaN) pixels along the bottom edge of each body block, which bloom could smear
+  - the Fritos health pickup always gets its texture in Arena
+  - the Penthouse's trophy spotlights point the right way
+- **Surfaces and lighting:**
+  - calmer Office ceiling tiles and plaster
+  - sharper Archives stone at close range
+  - the city outside the windows has building-sized lit windows instead of specks
+  - the Penthouse's dark panelling is readable
+  - plants have broad leaves
+- **Menus and HUD:**
+  - the main menu fits from 1100x640 to 1920x1080 (its plaques were cut off at 1440x900)
+  - Floor Select, Options, Versions, Instructions and Pause grow with the window
+  - Arena's lobby and match menu use the campaign's panel style
+  - Arena's feed lists eliminations only, and hints use the notice above the bench
+  - the boss floor shows a dash instead of "0/0" tables
+- **Arena online:**
+  - a client receives 10 KB/s instead of 68 KB/s (snapshots are compressed)
+  - snapshots arrive 30 times a second instead of 15, so other players are drawn 30 ms more recently
+- **Details:** see [docs/v5/PROGRESS_5.3.md](docs/v5/PROGRESS_5.3.md).
+
 ## 2026-09-27 — 5.2: smoother Sandy, no hands, faster frames
 
 Same floors, tools, music, intro and rules as 5.1.
