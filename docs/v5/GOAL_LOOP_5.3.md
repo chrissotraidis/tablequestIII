@@ -76,6 +76,8 @@ Work them in order within each group. A goal that cannot be finished or proven i
 | B6 | The boss floor shows a green "TABLES 0/0" | The counter shows a dash |
 | B7 | A console warning on every page load | No console warnings on load |
 | M4 | Other players are drawn at least 80 ms in the past | View delay on localhost is 50 ms with every Arena suite passing |
+| B8 | A destroyed shader can still be queried when a floor starts during the menu warm-up | No GL error across repeated runs |
+| T7 | The Office carpet reads as gravel | Shot pair shows carpet tiles |
 
 ### C — Close-out
 

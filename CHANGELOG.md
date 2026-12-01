@@ -14,7 +14,7 @@ Same floors, tools, music, intro and rules as 5.2. Collision is identical on all
   - the Fritos health pickup always gets its texture in Arena
   - the Penthouse's trophy spotlights point the right way
 - **Surfaces and lighting:**
-  - calmer Office ceiling tiles and plaster
+  - calmer Office ceiling tiles and plaster, and carpet that reads as carpet tiles
   - sharper Archives stone at close range
   - the city outside the windows has building-sized lit windows instead of specks
   - the Penthouse's dark panelling is readable
@@ -26,7 +26,7 @@ Same floors, tools, music, intro and rules as 5.2. Collision is identical on all
   - Arena's feed lists eliminations only, and hints use the notice above the bench
   - the boss floor shows a dash instead of "0/0" tables
 - **Arena online:**
-  - a client receives 10 KB/s instead of 68 KB/s (snapshots are compressed)
+  - a client receives about 14 KB/s instead of 68 KB/s (snapshots are compressed)
   - snapshots arrive 30 times a second instead of 15, so other players are drawn 30 ms more recently
 - **Details:** see [docs/v5/PROGRESS_5.3.md](docs/v5/PROGRESS_5.3.md).
 

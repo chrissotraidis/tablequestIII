@@ -240,6 +240,20 @@ Three laps of all six floors: geometry and texture counts are identical on laps 
 - Collision signatures: bbd9de57, e5dd0df8, 473211ec, 9bcb4916, 6b1ee195, 8af52568 (unchanged).
 - Low and Medium presets render the changed surfaces correctly.
 
+### T7 — Office carpet read as gravel
+
+- **Cause:** the carpet's pile noise is a 256 px canvas stretched eight times over a 2048 px floor, with strong relief. Most of the texture now comes from the texel-sharp grain, and the stretched layers are faint. The tile seams read, as they should on carpet tiles. Arena's Office shares the change.
+- Pair: `shots/loop-5.3/T7-office-carpet.jpg`.
+
+### M3 follow-up and M4 at eight clients
+
+- The Arena countdown card uses the same panel style as the lobby. The results screen was checked at 1440x900 and 1024x700.
+- Eight connected clients for 15 s at 30 Hz: every client received 30.0 snapshots/s and 13.6 KB/s, server tick p95 1.8 ms, no skipped snapshots, 85 MB RSS. `docs/online/VPS_DEPLOY.md` has the new capacity numbers.
+
+### Checks after T7
+
+`npm run gate`: PASS. Fixed shots: 14 shots, 0 errors, worst p95 16.8 ms. Floor loads in that run: 0.56–0.85 s.
+
 ## Open after this loop
 
 - B8 above.

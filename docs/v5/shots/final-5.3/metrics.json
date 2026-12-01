@@ -1,9 +1,9 @@
 {
   "url": "http://127.0.0.1:4195/",
-  "capturedAt": "2026-12-01T16:44:50.329Z",
+  "capturedAt": "2026-12-01T16:51:55.395Z",
   "errors": [],
   "metrics": {
-    "floor1-load": 685,
+    "floor1-load": 687,
     "f1-reception": {
       "p50": 16.7,
       "p95": 16.7,
@@ -16,7 +16,7 @@
     },
     "f1-corridor": {
       "p50": 16.7,
-      "p95": 16.7,
+      "p95": 16.8,
       "p99": 16.8,
       "hitches": 0,
       "calls": 288,
@@ -24,10 +24,10 @@
       "textures": 89,
       "geometries": 211
     },
-    "floor2-load": 705,
+    "floor2-load": 688,
     "f2-openplan": {
       "p50": 16.7,
-      "p95": 16.7,
+      "p95": 16.8,
       "p99": 16.8,
       "hitches": 0,
       "calls": 380,
@@ -48,7 +48,7 @@
     "floor3-load": 701,
     "f3-archives": {
       "p50": 16.7,
-      "p95": 16.8,
+      "p95": 16.7,
       "p99": 16.8,
       "hitches": 0,
       "calls": 258,
@@ -69,7 +69,7 @@
     "floor4-load": 690,
     "f4-showroom": {
       "p50": 16.7,
-      "p95": 16.8,
+      "p95": 16.7,
       "p99": 16.8,
       "hitches": 0,
       "calls": 380,
@@ -79,7 +79,7 @@
     },
     "f4-floor": {
       "p50": 16.7,
-      "p95": 16.7,
+      "p95": 16.8,
       "p99": 16.8,
       "hitches": 0,
       "calls": 244,
@@ -87,7 +87,7 @@
       "textures": 115,
       "geometries": 270
     },
-    "floor5-load": 539,
+    "floor5-load": 555,
     "f5-factory": {
       "p50": 16.7,
       "p95": 16.7,
@@ -100,7 +100,7 @@
     },
     "f5-line": {
       "p50": 16.7,
-      "p95": 16.7,
+      "p95": 16.8,
       "p99": 16.8,
       "hitches": 0,
       "calls": 296,
@@ -108,10 +108,10 @@
       "textures": 98,
       "geometries": 302
     },
-    "floor6-load": 864,
+    "floor6-load": 852,
     "f6-penthouse": {
       "p50": 16.7,
-      "p95": 16.8,
+      "p95": 16.7,
       "p99": 16.8,
       "hitches": 0,
       "calls": 198,
@@ -121,7 +121,7 @@
     },
     "f6-hall": {
       "p50": 16.7,
-      "p95": 16.7,
+      "p95": 16.8,
       "p99": 16.8,
       "hitches": 0,
       "calls": 120,

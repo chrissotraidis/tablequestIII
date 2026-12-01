@@ -73,7 +73,7 @@ Then, from two different networks (for example home Wi-Fi and a phone hotspot), 
 ## How the multiplayer behaves on a real connection
 
 - **Movement** is predicted on the client and applied by the server one input at a time at the same fixed step, so the two agree. Corrections only happen for real disagreements (bumping another player, a door closing).
-- **Other players** are drawn a little in the past (about 80–150 ms, adapting to measured jitter) between two snapshots, so they move smoothly instead of stepping 15 times a second.
+- **Other players** are drawn a little in the past (about 50–120 ms, adapting to measured jitter) between two snapshots, so they move smoothly instead of stepping 30 times a second.
 - **Dropped connections** are detected by a 10 s heartbeat, so a sleeping laptop releases its slot within about 20 s. The player's client reconnects automatically within the 15 s grace period and returns to the same slot and score. One player's drop does not cancel a countdown for everyone else.
 - **Slow clients** skip snapshots instead of growing server memory, and are disconnected if they fall more than 1 MB behind.
-- **Capacity:** one room, eight staff (humans plus bots). Measured locally with one client and seven bots: 0.7 ms server tick (p95), 3.8 KB snapshots at 15 Hz, about 0.5 Mbit/s down per player and 3.6 Mbit/s out for a full room. Measure again on the real host before relying on it.
+- **Capacity:** one room, eight staff (humans plus bots). Measured locally with one client and seven bots: 4.4 KB snapshots at 30 Hz, compressed per connection (WebSocket per-message deflate). With eight connected clients on 2 December 2026: 1.8 ms server tick (p95), 13.6 KB/s (0.11 Mbit/s) down per player and 0.9 Mbit/s out for a full room, with no skipped snapshots. Before compression a player received 68 KB/s at 15 Hz. Measure again on the real host before relying on it: `node tools/measure_arena_wire.mjs`.
