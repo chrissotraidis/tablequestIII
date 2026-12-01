@@ -121,12 +121,12 @@ function captureFloorReflections() {
     const w = game.world;
     if (!w || reflectionKey === w) return;
     reflectionKey = w;
+    renderer.shadowMap.needsUpdate = true; // this floor's first shadow render (a capture below needs it too)
     if (usesStudioReflections(w)) {
         scene.environment = roomEnvironment; scene.environmentIntensity = 0.18;
         reflectionTarget?.dispose(); reflectionTarget = null;
         return;
     }
-    renderer.shadowMap.needsUpdate = true; // the capture must see this floor's shadows
     try {
         const size = QUALITY[qualityName].ao ? 256 : 128;
         const cubeTarget = new THREE.WebGLCubeRenderTarget(size, { type: THREE.HalfFloatType, generateMipmaps: false });
