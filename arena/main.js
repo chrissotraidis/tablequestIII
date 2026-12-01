@@ -54,7 +54,7 @@ const pausePanel = $('pause-panel');
 const countdown = $('countdown');
 const tokenKey = 'tq-arena-reconnect-token';
 const toolOrder = ['paintbrush', 'tableLeg', 'sprayer', 'nailgun', 'roller'];
-const weaponShort = ['BRUSH', 'LEG', 'SPRAYER', 'NAIL GUN', 'ROLLER'];
+const weaponShort = ['BRUSH', 'LEG', 'SPRAYER', 'NAILS', 'ROLLER']; // the campaign rack's labels; each fits one line of a slot
 $('arena-weapons').innerHTML = toolOrder.map((key, i) => `<button class="arena-weapon rack-slot" data-weapon="${key}" aria-label="${i + 1}: ${ARENA_WEAPONS[key].name}"><canvas class="ricon" width="12" height="7"></canvas><span class="wname">${weaponShort[i]}</span><span class="num">${i + 1}</span></button>`).join('');
 $('arena-weapons').querySelectorAll('canvas').forEach((canvas, i) => drawToolIcon(canvas, toolOrder[i]));
 const face = new PortraitAnim();
@@ -564,8 +564,12 @@ function updateProjectileVisuals(projectiles = []) {
     }
 }
 
-function showFeed(text) {
-    const item = document.createElement('div'); item.textContent = text; feed.prepend(item);
+// The feed lists eliminations only; lines about the local player are highlighted.
+function showNotice(text, ms) {
+    $('pickup-notice').textContent = text; $('pickup-notice').classList.remove('hidden'); noticeUntil = performance.now() + ms;
+}
+function showFeed(text, mine = false) {
+    const item = document.createElement('div'); item.textContent = text; item.classList.toggle('mine', mine); feed.prepend(item);
     while (feed.children.length > 4) feed.lastChild.remove();
     setTimeout(() => item.remove(), 5000);
 }
@@ -913,14 +917,14 @@ function connect() {
                 if (entry) { entry.pose.alive = false; entry.pose.deathT = 0; entry.pose.deathSide = (data.killer ?? 1) % 2 ? 1 : -1; }
                 if(data.killer===localSlot){const name=roomState?.roster.find(p=>p.slot===data.victim)?.name||'Staff';$('elimination-notice').textContent=`Painted out ${name}`;$('elimination-notice').classList.remove('hidden');eliminationUntil=performance.now()+1600;}
                 if(data.victim===localSlot)incomingDamage=null;
-                const victim = roomState?.roster.find((p) => p.slot === data.victim)?.name || 'STAFF'; const killer = data.killer === null ? 'the room' : roomState?.roster.find((p) => p.slot === data.killer)?.name || 'staff'; showFeed(`${killer} painted ${victim} · ${ARENA_WEAPONS[data.weapon]?.name || data.weapon}`); if(data.killer===localSlot)playSound('killmark');
+                const victim = roomState?.roster.find((p) => p.slot === data.victim)?.name || 'STAFF'; const killer = data.killer === null ? 'the room' : roomState?.roster.find((p) => p.slot === data.killer)?.name || 'staff'; showFeed(`${killer} painted ${victim} · ${ARENA_WEAPONS[data.weapon]?.name || data.weapon}`, data.killer === localSlot || data.victim === localSlot); if(data.killer===localSlot)playSound('killmark');
                 const fallen=lastSnapshot?.players.find(p=>p.slot===data.victim);
                 if(fallen&&localPlayer){const dx=fallen.x-localPlayer.x,dz=fallen.z-localPlayer.z,distance=Math.hypot(dx,dz);if(distance<18)playSound('enemy_death',{gain:Math.max(.08,1-distance/18),pan:Math.max(-1,Math.min(1,(-Math.sin(yaw)*dx+Math.cos(yaw)*dz)/Math.max(1,distance)))});}
             }
             if (data.kind === 'hit') {
                 const entry = bodies.get(data.victim);
                 if (entry) entry.pose.flinchT = 0.3;
-                if (data.victim === localSlot) { const source=lastSnapshot?.players.find(p=>p.slot===data.attacker);incomingDamage=source?{x:source.x,z:source.z,until:performance.now()+900}:null;showFeed(`HIT · ${data.health} HP · ${ARENA_WEAPONS[data.weapon]?.name || data.weapon}`); $('arena-damage').classList.add('on'); setTimeout(() => $('arena-damage').classList.remove('on'), 130); playSound('pain'); }
+                if (data.victim === localSlot) { const source=lastSnapshot?.players.find(p=>p.slot===data.attacker);incomingDamage=source?{x:source.x,z:source.z,until:performance.now()+900}:null;$('arena-damage').classList.add('on'); setTimeout(() => $('arena-damage').classList.remove('on'), 130); playSound('pain'); }
                 if (data.attacker === localSlot) { $('arena-hit').classList.remove('on'); void $('arena-hit').offsetWidth; $('arena-hit').classList.add('on'); playSound('hitmark'); }
             }
             if (data.kind === 'fire' && data.slot === localSlot) {
@@ -931,9 +935,7 @@ function connect() {
             if (data.kind === 'pickup' && data.slot === localSlot) {
                 if (data.weapon && !localPlayer?.weapons.includes(data.weapon)) { currentWeapon = data.weapon; weaponRequest = data.weapon; updateLocalTool(data.weapon); }
                 if (data.weapon) { $('pickup-notice').textContent = `${ARENA_WEAPONS[data.weapon].name} · ${localPlayer?.weapons.includes(data.weapon) ? 'paint refilled' : 'equipped'} · key ${toolOrder.indexOf(data.weapon)+1}`; $('pickup-notice').classList.remove('hidden'); noticeUntil = performance.now()+3500; }
-                const slot = toolOrder.indexOf(data.weapon);
-                const pickup = pickupMeshes.get(data.pickup)?.userData.arenaPickup;
-                showFeed(slot >= 0 ? `${ARENA_WEAPONS[data.weapon].name} collected · key ${slot + 1}` : `${pickup?.kind === 'food' ? 'HEALTH' : 'PAINT'} COLLECTED`);
+                else showNotice(pickupMeshes.get(data.pickup)?.userData.arenaPickup?.kind === 'food' ? 'Health collected' : 'Paint collected', 1500);
                 playSound('collect');
             }
             if (data.kind === 'respawn' && data.slot === localSlot) { if(tour) {tour.path=[];tour.hold=0;} playSound('collect'); $('pickup-notice').textContent='Back in · brush + table leg · brief spawn protection'; $('pickup-notice').classList.remove('hidden'); noticeUntil=performance.now()+2000; }
@@ -1203,7 +1205,7 @@ function updateWeaponHud(me=localPlayer) {
 }
 function selectWeapon(key) {
     if (paused || roomState?.state !== 'active' || !localPlayer?.alive) return;
-    if (!localPlayer.weapons.includes(key)) { showFeed(`Find ${ARENA_WEAPONS[key].name} · ${({paintbrush:'central aisle',tableLeg:'north hall',sprayer:'west desks',nailgun:'east desks',roller:'south corridor'})[key]} · Tab → Field guide for map`); return; }
+    if (!localPlayer.weapons.includes(key)) { showNotice(`Find ${ARENA_WEAPONS[key].name} · ${({paintbrush:'central aisle',tableLeg:'north hall',sprayer:'west desks',nailgun:'east desks',roller:'south corridor'})[key]} · Tab → Field guide for map`, 3500); return; }
     if (currentWeapon === key) return;
     currentWeapon = key; weaponRequest = key; updateWeaponHud(); playSound('weapon_switch');sendInput(true);
 }
