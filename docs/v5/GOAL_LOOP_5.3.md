@@ -20,7 +20,7 @@ Out of scope: touch controls and phone layouts.
 
 1. Work on `codex/v5.3-perf`. Push the branch for backup. Never merge to `main`, tag or publish without approval.
 2. One goal per commit, with its ID in the message (for example `5.3 B1: Factory reflections`).
-3. Every commit passes `npm run gate`. The gate rewrites two evidence screenshots under `docs/evidence/arena`; restore them before committing.
+3. Every change passes `npm run gate` before it is committed. Goals finished together may share one gate run; each still gets its own commit, and the rebuilt `dist` goes in the last of them. The gate rewrites two evidence screenshots under `docs/evidence/arena`; restore them before committing.
 4. A visual change needs a before/after pair from the same fixed camera. A change that looks no better is reverted.
 5. A performance or network change needs a before/after number from the same harness.
 6. Fixed shots must stay within 15% of their frame time, and collision signatures must not change.

@@ -107,3 +107,24 @@ Cause recorded, no change. Floor 6 loads in 1.44–1.59 s after another floor ag
 ### R2 — Slow session of 27 September on Floors 3 and 4
 
 Shown to be machine load. Idle, Floors 3 and 4 run at 4.6 and 5.3 ms median uncapped at 2x Retina on Ultra (217 and 189 fps).
+### B3 — Main menu clipped below about 1000 px of height
+
+- **Cause:** a later `all: unset` rule for `.menu-item` cancelled the short-window overrides, so the eight items kept their full size.
+- **Change:** item height, padding and type now scale with window height in that one rule.
+- **Result:** the plaques overflowed the footer by 23 px at 1440x900, 61 px at 1366x768, 41 px at 1280x800, 29 px at 1024x768 and 25 px at 1100x640. All nine sizes from 1100x640 to 1920x1080 now fit, and 1920x1080 is unchanged.
+
+### B4 — Arena HUD
+
+- The rack uses the campaign's labels, so "NAIL GUN" (two lines) is now "NAILS".
+- The feed lists eliminations only, with a gold edge on lines that involve you. "Find …" hints and paint or health pickups use the notice above the bench. The "HIT · n HP" lines are gone; the health bar, the flash and the direction arrow already show a hit.
+
+### M1 — Snapshot bandwidth
+
+- **Measured with** `node tools/measure_arena_wire.mjs` (new): one moving, firing human and seven bots for 30 s, counting bytes read from the socket.
+- **Before:** 68.5 KB/s per client (snapshots average 4,349 bytes of JSON at 15 Hz).
+- **After:** 6.0 KB/s, a 91% drop. The server now negotiates per-message deflate for messages over 512 bytes; consecutive snapshots are nearly identical, so the shared dictionary removes most of the stream. The protocol and the snapshot contents are unchanged.
+- Server tick p95 was 3.2 ms before and 2.9 ms after. The browser client negotiated the extension in a 60 s bot match with no errors.
+
+### M2 — The 200 ms frame in a bot match
+
+Not reproduced. A second identical 60 s match had no frame over 16.8 ms (1,283 frames). Left open as a single unexplained frame.

@@ -1057,7 +1057,10 @@ async function staticResponse(req, res) {
 }
 
 const server = createServer((req, res) => staticResponse(req, res).catch(() => { res.statusCode = 500; res.end('Arena server error'); }));
-const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_MESSAGE_BYTES, perMessageDeflate: false, maxBufferSize: 64 * 1024 });
+// Snapshots are full JSON state and consecutive ones are nearly identical, so
+// per-connection deflate removes most of the stream (measured with
+// tools/measure_arena_wire.mjs). Small messages are sent as they are.
+const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_MESSAGE_BYTES, perMessageDeflate: { threshold: 512, zlibDeflateOptions: { level: 3 } }, maxBufferSize: 64 * 1024 });
 wss.on('connection', (socket) => {
     metrics.connections++;
     socket.isAlive = true;
