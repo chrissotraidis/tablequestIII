@@ -461,7 +461,7 @@ function metalCeil() {
 const SURFACE = {
     brick:        { bump: 2.2, rough: 0.92, roughVar: 0.08, metal: 0.0 },
     wood:         { bump: 0.7, rough: 0.55, roughVar: 0.20, metal: 0.0 },
-    stone:        { bump: 2.4, rough: 0.88, roughVar: 0.10, metal: 0.0 },
+    stone:        { bump: 1.9, rough: 0.88, roughVar: 0.10, metal: 0.0 },
     metal:        { bump: 1.3, rough: 0.38, roughVar: 0.25, metal: 0.65 },
     metalPlain:   { bump: 1.3, rough: 0.38, roughVar: 0.25, metal: 0.65 },
     office:       { bump: 0.7, rough: 0.72, roughVar: 0.15, metal: 0.0 },
@@ -474,7 +474,7 @@ const SURFACE = {
     woodFloor:    { bump: 1.0, rough: 0.42, roughVar: 0.18, metal: 0.0 },
     stoneFloor:   { bump: 1.8, rough: 0.80, roughVar: 0.12, metal: 0.0 },
     factoryFloor: { bump: 2.2, rough: 0.52, roughVar: 0.25, metal: 0.45 },
-    ceiling:      { bump: 1.0, rough: 0.90, roughVar: 0.06, metal: 0.0 },
+    ceiling:      { bump: 0.6, rough: 0.90, roughVar: 0.06, metal: 0.0 },
     metalCeil:    { bump: 1.4, rough: 0.50, roughVar: 0.20, metal: 0.50 },
 };
 

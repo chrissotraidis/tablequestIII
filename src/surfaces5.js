@@ -55,6 +55,9 @@ function wash(ctx, noise, mode, alpha, { sx = 1, sy = 1, ox = 0, oy = 0 } = {}) 
     for (let y = -oy; y < SIZE; y += hgt) for (let x = -ox; x < SIZE; x += w) ctx.drawImage(noise, x, y, w, hgt);
     ctx.restore();
 }
+// Grain with one noise cell per two texels of a 1024 px surface. The other noise canvases are 256 px and
+// are stretched up to four times, which is why surfaces went soft at close range.
+const fineGrain = () => noiseCanvas(93, { px: 1024, cells: 256, octaves: 2 });
 function fill(ctx, color, x = 0, y = 0, w = SIZE, hh = SIZE) { ctx.fillStyle = color; ctx.fillRect(x, y, w, hh); }
 const grey = (v) => { const g = Math.round(Math.max(0, Math.min(1, v)) * 255); return 'rgb(' + g + ',' + g + ',' + g + ')'; };
 // Beveled raised rectangle in the height field.
@@ -178,7 +181,7 @@ export const BUILDERS5 = {
             bevel(h, x0, y0, 58, 58, 0.5, 1.5, 0.38);
             if (r() < 0.3) { const g = ctx.createRadialGradient(x0 + r() * 58, y0 + r() * 58, 1, x0 + 29, y0 + 29, 30); g.addColorStop(0, 'rgba(150,128,90,0.14)'); g.addColorStop(1, 'rgba(150,128,90,0)'); ctx.fillStyle = g; ctx.fillRect(x0, y0, 58, 58); } // water stain
         }
-        wash(ctx, fis, 'multiply', 0.05); wash(h, fis, 'overlay', 0.18);
+        wash(ctx, fis, 'multiply', 0.05); wash(h, fis, 'overlay', 0.07); // 5.3: a light pore texture; 0.18 read as crumpled paper under grazing light
         // T-bar: painted metal strips with a highlight edge
         ctx.fillStyle = '#e6e3da'; h.fillStyle = grey(0.7);
         for (let i = 0; i <= SIZE; i += 64) { wrapRect(ctx, i - 3, 0, 6, SIZE); wrapRect(ctx, 0, i - 3, SIZE, 6); wrapRect(h, i - 3, 0, 6, SIZE); wrapRect(h, 0, i - 3, SIZE, 6); }
@@ -215,7 +218,7 @@ export const BUILDERS5 = {
     },
     stone(ctx, h, r) {
         fill(ctx, '#34383f'); fill(h, grey(0.28));
-        const bh = 42, mott = noiseCanvas(91, { cells: 8, octaves: 6 }), chisel = noiseCanvas(92, { cells: 32, octaves: 3, ridge: true });
+        const bh = 42, mott = noiseCanvas(91, { cells: 8, octaves: 6 }), chisel = noiseCanvas(92, { cells: 32, octaves: 3, ridge: true }), grain = fineGrain();
         for (let y = 0; y < Math.ceil(SIZE / bh); y++) {
             let x = (y % 2) * -30;
             while (x < SIZE) {
@@ -223,12 +226,13 @@ export const BUILDERS5 = {
                 ctx.save(); ctx.beginPath(); ctx.roundRect(x + 2, y * bh + 2, w - 4, bh - 4, 4); ctx.clip();
                 fill(ctx, 'rgb(' + s + ',' + (s + 4) + ',' + (s + 12) + ')', x, y * bh, w, bh);
                 ctx.globalCompositeOperation = 'overlay'; ctx.globalAlpha = 0.32; ctx.drawImage(mott, x - r() * 128, y * bh - r() * 128, 256, 256); ctx.globalAlpha = 0.25; ctx.drawImage(chisel, x - r() * 128, y * bh - r() * 128, 256, 256);
+                ctx.globalAlpha = 0.3; ctx.drawImage(grain, 0, 0, SIZE, SIZE); // 5.3: texel-sharp grain so blocks hold up at arm's length
                 ctx.restore();
                 bevel(h, x + 2, y * bh + 2, w - 4, bh - 4, 0.72, 4);
                 x += w;
             }
         }
-        wash(h, chisel, 'overlay', 0.4);
+        wash(h, chisel, 'overlay', 0.22); wash(h, grain, 'overlay', 0.12);
         for (let i = 0; i < 12; i++) { const x = r() * SIZE, y = SIZE * 0.45 + r() * SIZE * 0.55, rad = 8 + r() * 14; const g = ctx.createRadialGradient(x, y, 1, x, y, rad); g.addColorStop(0, 'rgba(52,84,40,0.45)'); g.addColorStop(1, 'rgba(52,84,40,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, rad, 0, 7); ctx.fill(); }
         const damp = ctx.createLinearGradient(0, SIZE * 0.6, 0, SIZE); damp.addColorStop(0, 'rgba(0,0,0,0)'); damp.addColorStop(1, 'rgba(10,14,12,0.25)'); ctx.fillStyle = damp; ctx.fillRect(0, 0, SIZE, SIZE);
     },
@@ -238,7 +242,8 @@ export const BUILDERS5 = {
         fill(ctx, '#b6b0a2', 0, 0, SIZE, split); fill(h, grey(0.5));
         const peel = noiseCanvas(101, { cells: 64, octaves: 2 });
         ctx.save(); ctx.beginPath(); ctx.rect(0, 0, SIZE, split); ctx.clip(); wash(ctx, peel, 'overlay', 0.18); wash(ctx, noiseCanvas(102, { cells: 4, octaves: 5 }), 'multiply', 0.12); ctx.restore();
-        h.save(); h.beginPath(); h.rect(0, 0, SIZE, split); h.clip(); wash(h, peel, 'overlay', 0.35); h.restore();
+        h.save(); h.beginPath(); h.rect(0, 0, SIZE, split); h.clip(); wash(h, peel, 'overlay', 0.12); h.restore(); // 5.3: painted plaster (0.35 read as cottage cheese)
+        ctx.save(); ctx.beginPath(); ctx.rect(0, 0, SIZE, split); ctx.clip(); wash(ctx, fineGrain(), 'overlay', 0.22); ctx.restore();
         ctx.strokeStyle = 'rgba(0,0,0,0.13)'; ctx.lineWidth = 1.2; h.strokeStyle = grey(0.4); h.lineWidth = 1.5;
         for (let x = 0; x <= SIZE; x += 64) for (const c of [ctx, h]) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, split); c.stroke(); }
         // wainscot boards with grain
