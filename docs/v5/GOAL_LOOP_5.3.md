@@ -68,6 +68,15 @@ Work them in order within each group. A goal that cannot be finished or proven i
 | R1 | Any hitch over 25 ms found by B0 during play | Removed, with before/after frame data |
 | R2 | Slow real session on Floors 3–4 (24–39 fps, 27 September) | Re-measured on an idle machine and either fixed or shown to be load |
 
+### Second round (added during the loop)
+
+| ID | Goal | Done when |
+|:--|:--|:--|
+| U1 | Menu sub-panels are small on larger screens, and Instructions uses a different type style | Panels scale with the window and share one type style |
+| B6 | The boss floor shows a green "TABLES 0/0" | The counter shows a dash |
+| B7 | A console warning on every page load | No console warnings on load |
+| M4 | Other players are drawn at least 80 ms in the past | View delay on localhost is 50 ms with every Arena suite passing |
+
 ### C — Close-out
 
 - Final gate, fixed-shot sheet against 5.2, collision signatures.

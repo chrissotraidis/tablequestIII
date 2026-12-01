@@ -179,3 +179,39 @@ Eight cones became sixteen broad blades in three tiers inside the same 0.24 foot
 ### R1 — Hitches in play
 
 None found. A scripted fight (chasing and firing at the nearest staff, changing tool every 4 s) ran for 40 s each on Floors 2, 4 and 5 at 2x Retina on Ultra. All 7,203 frames were at or under 16.8 ms.
+## Second round (goals added during the loop)
+
+### U1 — Menu panels were small on larger screens
+
+- Floor Select, Options, Versions, Instructions, Pause and Controls were laid out for a 1180x720 window, so their 9–10 px notes were hard to read at 1440x900 and above. They now scale with the window (1.0 at 1180x720, 1.22 at 1440x900, 1.5 from 1770x1080). The scoreboard keeps its size because it already fills the height.
+- Instructions used the old serif title and body; it now uses the shared panel type.
+- Pair: `shots/loop-5.3/U1-menu-panels.jpg`.
+
+### B6 — "TABLES 0/0" on the boss floor
+
+The Penthouse has no tables, and the counter showed a green "0/0". It now shows a dash.
+
+### B7 — Console warning on every page load
+
+`Unrecognized feature: 'pointer-lock'` came from `allow="pointer-lock"` on the Versions frame. Pointer lock is not a permissions-policy feature, so the attribute did nothing; it is removed. Console warnings on load: 1 before, 0 after.
+
+### M4 — Other players are drawn 30 ms more recently
+
+- With bandwidth no longer the limit (M1), the server sends a snapshot on every 30 Hz tick instead of every second one, and the client's minimum interpolation delay is 50 ms instead of 80 ms.
+- Measured by feeding real snapshots into the client's `ServerClock` for 12 s on localhost: snapshots 15.2/s to 30.2/s, gap p99 70 ms to 42 ms, view delay 80 ms to 50 ms. Lag compensation follows automatically, because each input reports the client's real view delay.
+- Cost: 10.4 KB/s per client (6.0 at 15 Hz, 68.5 before the loop). Server tick p95 1.7 ms.
+- Balance, weapons, round length and spawns are unchanged. `snapshotRate` lives in `shared/arena/rules.js` but is a network setting.
+
+### Checks after the second round
+
+`npm run gate`: PASS, including the eight-browser Arena smoke test at 30 Hz snapshots.
+
+## Boss report (evidence only, nothing changed)
+
+- **A human win is on record.** The local scoreboard file holds one completed campaign: CHRIS, 39,845 points, floor 6 completed, 5 September 2026.
+- **The numbers allow a win.** The Head Designer has 1,560 health. The Penthouse holds 11 paint pickups (+14 each) and 8 Fritos (+25 each). Starting from Floor Select with 30 paint, that is 184 paint and 300 health in total.
+  - Paintbrush: 16 damage per paint, so 98 hits. All the paint on the floor covers that at 53% accuracy.
+  - Table leg: 50 damage per swing with no paint, so 32 swings.
+  - He deals 18 per hit, so the health on the floor absorbs 16 hits.
+- **The autopilot still loses** (24 deaths on Floor 6 in this audit, 23 in the 5.0 run). It walks straight at targets and does not dodge.
+- **Telemetry shows 0 victories in 55 played sessions**, none of which reached Floor 6 with a full run. No win has been recorded on 5.x.
