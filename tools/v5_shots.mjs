@@ -21,7 +21,7 @@ const SHOTS = [
 ];
 const b = await launchBrowser();
 const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
-const errors = []; p.on('pageerror', e => errors.push(String(e))); p.on('console', m => { if (m.type() === 'error') errors.push(m.text().slice(0, 200)); });
+const errors = []; p.on('pageerror', e => errors.push(String(e))); p.on('console', m => { if (m.type() === 'error' || (m.type() === 'warning' && m.text().includes('GL_'))) errors.push(m.text().slice(0, 200)); }); // GL errors arrive as warnings
 await p.goto(url, { waitUntil: 'load' }); await p.waitForTimeout(800);
 await p.evaluate(() => TQ.skipBoot()); await p.waitForTimeout(500);
 const metrics = {};

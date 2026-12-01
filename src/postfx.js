@@ -206,7 +206,9 @@ function programsReady(renderer, materials) {
             let touched = 0;
             for (const m of materials) {
                 const program = renderer.properties.get(m).currentProgram;
-                if (!program) { materials.delete(m); continue; }
+                // A floor change can destroy a program that is still waited on here (three clears its
+                // handle). Asking the driver about it logged GL_INVALID_VALUE on every poll.
+                if (!program || program.program === undefined) { materials.delete(m); continue; }
                 if (!program.isReady()) continue;
                 // A program's first use makes synchronous uniform/attribute queries. Do that here, a couple
                 // per tick while the GPU is idle, not on the frame that first draws it (that frame waited
