@@ -2,7 +2,7 @@ export const ARENA_CONFIG = Object.freeze({
     maxPlayers: 8,
     maxPending: 16,
     tickRate: 30,
-    snapshotRate: 15,
+    snapshotRate: 30, // every tick; with per-message deflate this costs about 12 KB/s per client
     roundMs: 300000,
     countdownMs: 8000,
     respawnMs: 3000,

@@ -1,8 +1,10 @@
+import {ARENA_CONFIG} from '../shared/arena/rules.js';
+
 // Remote staff are drawn slightly in the past, between two real snapshots,
-// so 15 Hz updates and network jitter do not show up as stutter. The delay
+// so discrete updates and network jitter do not show up as stutter. The delay
 // is one snapshot interval plus the jitter actually observed.
-const SNAPSHOT_INTERVAL_MS = 1000 / 15;
-export const MIN_DELAY_MS = 80, MAX_DELAY_MS = 250;
+const SNAPSHOT_INTERVAL_MS = 1000 / ARENA_CONFIG.snapshotRate;
+export const MIN_DELAY_MS = 50, MAX_DELAY_MS = 250;
 
 export class ServerClock {
     constructor(){this.offset=null;this.jitter=0;this.delayMs=MIN_DELAY_MS;}
