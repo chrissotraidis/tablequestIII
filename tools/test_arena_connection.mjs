@@ -18,6 +18,7 @@ try{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  // A half-open socket (no pongs, no close) must not hold its slot as connected.
  const healthy=await join('Healthy'),silent=await join('Silent',{autoPong:false});
+ assert.equal(healthy.socket.extensions,'permessage-deflate','Snapshots travel compressed (5.3: 68 KB/s per client without it)');
  assert.notEqual(room.players.get(healthy.welcome.slot).color,room.players.get(silent.welcome.slot).color,'Default paint colors are made distinct');
  const twin=await join('Healthy');assert.equal(room.players.get(twin.welcome.slot).name,'Healthy 2','Duplicate names are numbered');
  send(twin,{type:'leave'});await wait(()=>!room.players.has(twin.welcome.slot),'twin leaves');
@@ -68,5 +69,5 @@ try{
  assert.equal(lagging.sent,0,'A client more than 128 KB behind skips snapshots');assert.equal(lagging.dropped,false);
  assert.equal(hopeless.dropped,true,'A client more than 1 MB behind is disconnected');
  assert(fine.sent>=1,'Healthy clients keep receiving snapshots');
- console.log('Arena connection: PASS (heartbeat releases half-open sockets, answering clients stay, countdown survives one disconnect, fixed-step inputs consumed, distinct colors/names, gzip pages, slow-client skip/drop, walk-in doors open and close, bounded lag compensation)');
+ console.log('Arena connection: PASS (heartbeat releases half-open sockets, answering clients stay, countdown survives one disconnect, fixed-step inputs consumed, distinct colors/names, gzip pages, slow-client skip/drop, walk-in doors open and close, bounded lag compensation, compressed socket)');
 }catch(error){console.error(error);process.exitCode=1;}finally{for(const client of clients)client.terminate();server.close();setTimeout(()=>process.exit(process.exitCode||0),100);}
