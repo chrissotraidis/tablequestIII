@@ -50,16 +50,24 @@ export function buildPlant(state = 'intact') {
     g.add(at(cyl(0.135, 0.135, 0.03, mat(0xb5643b), 14), 0, 0.175, 0)); // rim
     g.add(at(cyl(0.115, 0.115, 0.02, soil, 12), 0, 0.185, 0));
     g.add(at(cyl(0.02, 0.028, 0.2, mat(0x5a3a1a), 8), 0, 0.29, 0)); // trunk
-    const n = dmg ? 4 : 8;
-    for (let i = 0; i < n; i++) {
-        const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.42, 6), i % 2 ? leafMat : leafDark);
-        const a = (i / n) * Math.PI * 2;
-        leaf.position.set(Math.cos(a) * 0.06, dmg ? 0.3 : 0.38, Math.sin(a) * 0.06);
-        leaf.rotation.z = Math.cos(a) * (dmg ? 0.95 : 0.55);
-        leaf.rotation.x = -Math.sin(a) * (dmg ? 0.95 : 0.55);
-        g.add(leaf);
-    }
-    if (!dmg) g.add(at(new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.5, 6), leafMat), 0, 0.47, 0));
+    // 5.3: broad blades in three tiers (low and splayed, mid, upright shoots) inside the same
+    // 0.24 footprint and 0.85 height. The old eight cones read as one spiked cone.
+    const tiers = dmg
+        ? [{ count: 4, length: 0.3, lean: 1.25, y: 0.3 }, { count: 3, length: 0.3, lean: 0.8, y: 0.34 }]
+        : [{ count: 7, length: 0.3, lean: 1.0, y: 0.3 }, { count: 6, length: 0.34, lean: 0.55, y: 0.36 }, { count: 3, length: 0.38, lean: 0.16, y: 0.4 }];
+    tiers.forEach((tier, t) => {
+        for (let i = 0; i < tier.count; i++) {
+            const blade = new THREE.SphereGeometry(1, 8, 6);
+            blade.translate(0, 1, 0); // pivot at the base of the leaf
+            const leaf = new THREE.Mesh(blade, (i + t) % 2 ? leafMat : leafDark);
+            leaf.scale.set(0.05, tier.length / 2, 0.012);
+            leaf.position.set(0, tier.y, 0);
+            leaf.rotation.order = 'YXZ';
+            leaf.rotation.y = (i / tier.count) * Math.PI * 2 + t * 0.45;
+            leaf.rotation.x = tier.lean;
+            g.add(leaf);
+        }
+    });
     return g;
 }
 
