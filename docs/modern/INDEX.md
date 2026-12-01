@@ -17,6 +17,7 @@ Start here.
 | [`GOAL_LOOP_10.md`](GOAL_LOOP_10.md) | Rounds 11–12 — crop tool, dropping forearms, surfaces, poses, the awkwardness verdicts. |
 | [`HANDS_REINTRODUCTION.md`](HANDS_REINTRODUCTION.md) | Round 14 — hands and arms **parked** (`SHOW_HANDS = false`): where every asset lives and how to bring them back. |
 | [`GOAL_LOOP_11.md`](GOAL_LOOP_11.md) | Round 15 — richer floating weapons, the VERSIONS menu and in-page generation player. |
+| [`../v5/GOAL_LOOP_5.3.md`](../v5/GOAL_LOOP_5.3.md) | 5.3 — the bug, texture, multiplayer and responsiveness loop of 2 December 2026, logged in [`../v5/PROGRESS_5.3.md`](../v5/PROGRESS_5.3.md). |
 | [`../evidence/comparison.md`](../evidence/comparison.md) | Classic vs modern, every screen and floor side by side (round 1). |
 
 ## Evidence

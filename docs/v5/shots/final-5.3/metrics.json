@@ -1,12 +1,12 @@
 {
   "url": "http://127.0.0.1:4195/",
-  "capturedAt": "2026-12-01T16:51:55.395Z",
+  "capturedAt": "2026-12-01T17:03:53.557Z",
   "errors": [],
   "metrics": {
-    "floor1-load": 687,
+    "floor1-load": 680,
     "f1-reception": {
       "p50": 16.7,
-      "p95": 16.7,
+      "p95": 16.8,
       "p99": 16.8,
       "hitches": 0,
       "calls": 192,
@@ -45,7 +45,7 @@
       "textures": 96,
       "geometries": 243
     },
-    "floor3-load": 701,
+    "floor3-load": 702,
     "f3-archives": {
       "p50": 16.7,
       "p95": 16.7,
@@ -87,11 +87,11 @@
       "textures": 115,
       "geometries": 270
     },
-    "floor5-load": 555,
+    "floor5-load": 554,
     "f5-factory": {
       "p50": 16.7,
       "p95": 16.7,
-      "p99": 16.8,
+      "p99": 16.7,
       "hitches": 0,
       "calls": 435,
       "tris": 515158,
@@ -108,10 +108,10 @@
       "textures": 98,
       "geometries": 302
     },
-    "floor6-load": 852,
+    "floor6-load": 1894,
     "f6-penthouse": {
       "p50": 16.7,
-      "p95": 16.7,
+      "p95": 16.8,
       "p99": 16.8,
       "hitches": 0,
       "calls": 198,

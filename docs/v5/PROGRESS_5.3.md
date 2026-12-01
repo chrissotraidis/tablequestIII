@@ -223,11 +223,12 @@ The Penthouse has no tables, and the counter showed a green "0/0". It now shows 
 - **Cause:** my B1 change skipped the reflection capture on the Factory, and that capture was also the line that requested the floor's first shadow render. Frames drawn before play started sampled a shadow map that did not exist yet.
 - **Change:** the shadow render is requested for every floor before the capture decision. Errors over the sequence 1-2-3-4-5-6-1-5-6-5: 256 before, 0 after.
 
-### B8 — Destroyed shaders could still be queried (seen on the pre-loop build too, intermittent)
+### B8 — "Program object expected" warnings when a floor starts during the menu warm-up (open, cosmetic)
 
-- `GL_INVALID_VALUE: glGetProgramiv: Program object expected` appeared 12 times in some runs when a floor started while the menu backdrop was still compiling. The pre-loop build showed the same 12 in one run of three.
-- One path that produces it is closed: the shader warm-up defers a program's first-use queries to a later tick, and a floor change could destroy the program in between. The warm-up now skips destroyed programs.
-- **Status: not proven fixed.** It did not reproduce under instrumentation, and three runs right after the change still showed it before seven clean runs. Treat it as open.
+- `GL_INVALID_VALUE: glGetProgramiv: Program object expected` appears 12 times in about one run in six when a floor starts within half a second of the menu appearing. The pre-loop build does the same.
+- **Cause located:** the floor change disposes the menu backdrop's materials while 12 of their shaders are still compiling. The warning comes from the browser's own completion polling of those deleted programs. With every JavaScript program query instrumented, a run that logged the 12 warnings recorded no query on a deleted program.
+- Nothing is drawn wrongly and it cannot happen from New Game, where the intro runs first. Removing it would mean delaying the floor load until the backdrop finishes compiling, which I did not judge worth the risk in this loop.
+- The shader warm-up now also skips destroyed programs before its deferred first-use queries, which closes a real path to the same error.
 
 ### Leak check
 
@@ -254,9 +255,19 @@ Three laps of all six floors: geometry and texture counts are identical on laps 
 
 `npm run gate`: PASS. Fixed shots: 14 shots, 0 errors, worst p95 16.8 ms. Floor loads in that run: 0.56–0.85 s.
 
+### T8 — Wood panelling
+
+Each plank gets 70 fine fibres one or two texels wide, so panelling in the Lobby, Office and Showroom holds up at arm's length. The fibres draw from the same random sequence, so individual plank shades differ from 5.2 within the same range. A matching change to brushed metal looked no better in its pair and was reverted.
+
+Pair: `shots/loop-5.3/T8-wood-panelling.jpg`.
+
+### Test added
+
+`tools/test_arena_connection.mjs` now fails if the Arena socket stops negotiating compression.
+
 ## Open after this loop
 
-- B8 above.
-- M2: one unexplained 200 ms frame in the first of three Arena bot matches.
+- B8 above (cosmetic console warnings, cause known).
+- M2: one unexplained 200 ms frame in the first of four Arena bot matches. The last 60 s match, at 30 Hz snapshots, had no frame over 16.8 ms.
 - No Arena round has been played by two people on two networks, and I could not move a player in the headless browser (no pointer lock), so the 30 Hz and compression changes are verified by the server suites, the eight-browser smoke test, the jittered-snapshot simulation and the two probes, not by play.
 - Nothing here was judged on a real display or by ear.
