@@ -40,6 +40,7 @@ Work them in order within each group. A goal that cannot be finished or proven i
 | B2 | Floor 6 takes about 5 s to load against 1 s elsewhere | Floor 6 loads within 1.5x of Floors 2–5, or the cause is recorded |
 | B3 | Main menu plaques are cut off at 1440x900 | The menu fits at 1440x900, 1280x800 and 1280x720 |
 | B4 | Arena HUD: "NAIL GUN" wraps in its slot, pickup hints mix with eliminations | Labels fit, hints and eliminations are visually distinct |
+| B5 | Added during the loop: a GL error on every Arena load | No GL error on load |
 
 ### T — Textures and lighting
 

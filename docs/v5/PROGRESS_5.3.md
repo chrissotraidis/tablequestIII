@@ -164,3 +164,18 @@ Eight cones became sixteen broad blades in three tiers inside the same 0.24 foot
 - `npm run gate`: PASS.
 - Collision signatures: bbd9de57, e5dd0df8, 473211ec, 9bcb4916, 6b1ee195, 8af52568 (unchanged).
 - Fixed shots: 14 shots, 0 errors, worst p95 16.8 ms at 60 Hz.
+### B5 — Fritos texture rejected by the GPU in Arena (found during the loop)
+
+- **Symptom:** one `GL_INVALID_VALUE: glCopySubTextureCHROMIUM: Offset overflows texture dimensions` each time the Arena page loads.
+- **Cause:** the Fritos texture is created from an empty 300x150 canvas and filled when its image decodes. Arena uploads scene textures before that, so the GPU storage was fixed at 300x150 and the later 500x500 upload was refused. The health pickup kept the empty texture.
+- **Change:** the texture is released when the image arrives, so its storage is allocated again at the right size. GL errors on Arena load: 1 before, 0 after (every `texImage2D`, `texSubImage2D` and `texStorage2D` call checked with `getError`).
+
+### M3 — Arena menus in the campaign's style
+
+- The lobby, match menu and settings dialog use the campaign panel treatment from `index.html`: cool dark panel, gold top rule, condensed uppercase titles in gold, outlined uppercase buttons and a gold primary button.
+- Checked at 1440x900, 1280x720 and 1024x768: no button text overflows its box.
+- Pair: `shots/loop-5.3/M3-arena-menus.jpg`.
+
+### R1 — Hitches in play
+
+None found. A scripted fight (chasing and firing at the nearest staff, changing tool every 4 s) ran for 40 s each on Floors 2, 4 and 5 at 2x Retina on Ultra. All 7,203 frames were at or under 16.8 ms.
