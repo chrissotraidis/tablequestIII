@@ -55,7 +55,7 @@ function makeCityTexture() {
     for (let y = 8; y < 512; y += 16)
         for (let x = 6; x < 256; x += 14) {
             const on = rng();
-            if (on < 0.45) continue;
+            if (on < 0.6) continue;
             const warm = rng() < 0.7;
             ctx.fillStyle = warm ? `rgba(255,${200 + rng() * 40 | 0},${120 + rng() * 60 | 0},${0.5 + rng() * 0.5})`
                 : `rgba(${150 + rng() * 60 | 0},${200 + rng() * 40 | 0},255,${0.4 + rng() * 0.5})`;
@@ -195,9 +195,10 @@ export function buildExterior(w, h, spec) {
         else if (spec.kind === 'industrial') { bh = 2 + rng() * 6; by = bh / 2; }
         else { bh = 4 + rng() * 22; by = bh / 2; }
         const g = new THREE.BoxGeometry(bw, bh, bd);
-        // scale UVs so window rows stay a constant size
+        // Scale UVs so windows stay a constant, believable size: about 1.5 across and 0.75 rows per world
+        // unit (the texture holds 18 x 32). At 0.9 repeats per unit they were 6 cm dots that read as static.
         const uv = g.attributes.uv;
-        for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * bw * 0.9, uv.getY(k) * bh * 0.9);
+        for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * bw * 0.085, uv.getY(k) * bh * 0.024);
         g.translate(x, by, z);
         geos.push(g);
     }
