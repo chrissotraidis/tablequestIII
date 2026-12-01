@@ -201,8 +201,9 @@ export const hud = {
         setText('hud-score', player.score.toLocaleString());
         setText('hud-floor', game.levelIndex + 1);
         setText('hud-enemies', game.enemiesAlive);
-        const done = player.tables >= game.requiredTables;
-        const tSig = `${player.tables}/${game.requiredTables}`;
+        // The boss floor has no tables: show a dash instead of a green "0/0".
+        const done = game.requiredTables > 0 && player.tables >= game.requiredTables;
+        const tSig = game.requiredTables > 0 ? `${player.tables}/${game.requiredTables}` : '—';
         setText('hud-tables', tSig);
         if (lastVals._ticons !== tSig) {
             if (lastVals._ticons !== undefined) poke(time);
