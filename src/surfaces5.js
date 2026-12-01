@@ -269,6 +269,8 @@ export const BUILDERS5 = {
             fill(ctx, 'rgb(' + (104 + t * 40 | 0) + ',' + (62 + t * 24 | 0) + ',' + (26 + t * 14 | 0) + ')', px, 0, pw, SIZE);
             ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = 0.6; ctx.drawImage(grain, px - r() * 100, 0, 60, SIZE); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
             for (let g = 0; g < 10; g++) { const gx = px + r() * pw; ctx.strokeStyle = 'rgba(56,28,10,' + (0.15 + r() * 0.25).toFixed(2) + ')'; ctx.lineWidth = 0.4 + r() * 0.8; ctx.beginPath(); ctx.moveTo(gx, 0); ctx.bezierCurveTo(gx + (r() - 0.5) * 10, SIZE * 0.33, gx + (r() - 0.5) * 10, SIZE * 0.66, gx, SIZE); ctx.stroke(); }
+            // 5.3: fine fibres, one or two texels wide and the full plank long, so panelling holds up close
+            for (let g = 0; g < 70; g++) { ctx.fillStyle = g % 2 ? 'rgba(40,20,8,' + (0.05 + r() * 0.1).toFixed(2) + ')' : 'rgba(255,214,160,' + (0.03 + r() * 0.06).toFixed(2) + ')'; ctx.fillRect(px + r() * (pw - 3), 0, 0.25 + r() * 0.3, SIZE); }
             if (r() < 0.6) { const kx = px + 8 + r() * (pw - 16), ky = r() * SIZE; for (let k = 4; k > 0; k--) { ctx.strokeStyle = 'rgba(46,22,8,' + (0.15 * k).toFixed(2) + ')'; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.ellipse(kx, ky, k * 1.6, k * 3.6, 0, 0, 7); ctx.stroke(); } }
             ctx.restore();
             fill(ctx, 'rgba(26,12,4,0.85)', px + pw - 3, 0, 3, SIZE); fill(h, grey(0.22), px + pw - 3, 0, 3, SIZE); fill(h, grey(0.38), px + pw - 4, 0, 1, SIZE);
