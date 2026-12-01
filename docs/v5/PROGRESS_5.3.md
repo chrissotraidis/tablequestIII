@@ -128,3 +128,39 @@ Shown to be machine load. Idle, Floors 3 and 4 run at 4.6 and 5.3 ms median unca
 ### M2 — The 200 ms frame in a bot match
 
 Not reproduced. A second identical 60 s match had no frame over 16.8 ms (1,283 frames). Left open as a single unexplained frame.
+### T1 — Office ceiling and plaster relief
+
+- The acoustic ceiling read as crumpled paper under grazing light and the plaster as cottage cheese. Ceiling relief is 0.6 (was 1.0) with a lighter pore layer, and the plaster's height noise is 0.12 (was 0.35) with fine grain added to its colour.
+- Pair: `shots/loop-5.3/T1-office-ceiling-and-plaster.jpg`.
+
+### T2 — Archives stone
+
+- **Cause of the blur:** every noise layer is a 256 px canvas stretched over a 1024 px surface. A shared 1024 px grain layer (one noise cell per two texels) now gives each block grain and pitting that holds at arm's length. Relief is 1.9 (was 2.4) so the grain reads instead of the bevel swamping it. Block sizes are unchanged.
+- Cost: the grain is generated once, 12 ms on the first surface that uses it.
+- Pair: `shots/loop-5.3/T2-archives-stone.jpg`.
+
+### T3 — Skyline behind the windows
+
+- **Cause:** the lit-window texture repeated 0.9 times per world unit, so each window was about 6 cm wide and a building face held hundreds of dots. It now repeats 0.085 times across and 0.024 times up (about 1.5 windows per unit, 0.75 floors per unit), and 40% of windows are lit instead of 55%.
+- Pair: `shots/loop-5.3/T3-T6-lobby-skyline-and-plant.jpg`. Floors 1, 2, 4, 5 and 6 share the change.
+
+### T4 — Flat cream slab in Arena
+
+No change. The slab in the audit shot is the side of an office prop standing 0.3 m from the first spawn, seen edge-on. It is a flat panel in the model as well, and spawns are part of the frozen Arena rules.
+
+### T5 — Dark floors
+
+- **Penthouse:** ambient 0.2 (was 0.09), hemisphere 0.18 (was 0.07), captured environment at 0.9 (new per-rig `envIntensity`, default 0.32), vignette 0.42 (was 0.5). The panelling and display cases read in the dark half of the hall; the red accent pools are unchanged.
+- **Penthouse trophy spotlights** were upside down (wide at the lamp, a point at the statue). The beam now widens toward the statue.
+- **Factory:** unchanged, see B1.
+- Pair: `shots/loop-5.3/T5-penthouse-fill.jpg`.
+
+### T6 — Plants
+
+Eight cones became sixteen broad blades in three tiers inside the same 0.24 footprint and 0.85 height, so collision and shot blocking are the same. The damaged state keeps fewer, drooping leaves.
+
+### Checks after B3–T6
+
+- `npm run gate`: PASS.
+- Collision signatures: bbd9de57, e5dd0df8, 473211ec, 9bcb4916, 6b1ee195, 8af52568 (unchanged).
+- Fixed shots: 14 shots, 0 errors, worst p95 16.8 ms at 60 Hz.
