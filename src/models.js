@@ -38,6 +38,10 @@ function getFritosTexture() {
             const data = ctx.getImageData(0, 0, img.width, img.height), d = data.data;
             for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 128) { d[i] = d[i + 1] = d[i + 2] = d[i + 3] = 0; } else d[i + 3] = 255; }
             ctx.putImageData(data, 0, 0);
+            // The texture may already have been uploaded from the empty 300x150 canvas (Arena warms
+            // textures before this image decodes). Its GPU storage cannot grow, so the 500x500 upload
+            // failed with GL_INVALID_VALUE and the bag stayed blank. Release it so it is allocated again.
+            fritosTexture.dispose();
             fritosTexture.needsUpdate = true;
         };
         img.src = fritosUrl;
