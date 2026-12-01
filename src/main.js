@@ -118,6 +118,11 @@ function captureFloorReflections() {
     const w = game.world;
     if (!w || reflectionKey === w) return;
     reflectionKey = w;
+    if (usesStudioReflections(w)) {
+        scene.environment = roomEnvironment; scene.environmentIntensity = 0.18;
+        reflectionTarget?.dispose(); reflectionTarget = null;
+        return;
+    }
     renderer.shadowMap.needsUpdate = true; // the capture must see this floor's shadows
     try {
         const size = QUALITY[qualityName].ao ? 256 : 128;
@@ -151,6 +156,7 @@ function captureFloorReflections() {
         if (previous && previous !== roomEnvironment) previous.dispose?.();
     } catch (error) { gameLog('render.reflections-failed', { message: String(error?.message || error) }, 'warn'); }
 }
+const usesStudioReflections = (world) => world.rig?.reflections === 'studio';
 
 /**
  * 5.3: get a freshly loaded floor ready for the GPU without freezing the page.
@@ -170,7 +176,7 @@ async function prepareFloorGPU(isCurrent) {
     if (reflectionKey !== game.world) {
         const linear = postfx.composer.readBuffer; // the capture draws into a linear cube target
         const shadows = compileShadowCasters(renderer, scene, linear); // the capture is the floor's first shadow render
-        if (!(await compileGradually(renderer, scene, camera, { overrides: { environment: null }, target: linear, isCurrent }))) return false;
+        if (!usesStudioReflections(game.world) && !(await compileGradually(renderer, scene, camera, { overrides: { environment: null }, target: linear, isCurrent }))) return false;
         await shadows; mark('captureCompile');
         textures = await uploadSceneTextures(renderer, scene);
         await gpuSettled(renderer); mark('upload');

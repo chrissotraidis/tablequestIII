@@ -73,3 +73,37 @@ Gate, fixed shots and collision signatures were unchanged after every commit.
   - Left as it is: one frame of about 40 ms (uncapped only) when the seven staff spawn and their geometry uploads.
 - **Telemetry.** `render.prepare` now records per-phase waits, program counts and parallel-compile support. One iPhone-simulator run showed a 2.8 s tool compile that did not reproduce (1.46 s on the repeat, the same as desktop).
 - **Disk.** The data volume hit 100% during this round (105 MB free) and blocked a commit. I removed only my own scratch files, and space recovered as other work released it.
+
+## Goal loop of 2 December 2026 (see GOAL_LOOP_5.3.md)
+
+Measured in headless Chrome on the M3 Max at 1440x900. The machine's load average was 7–8.
+
+### B0 — Baseline
+
+| Floor | Uncapped frame, median / p99 (2x Retina, Ultra) | Load after another floor |
+|:--|--:|--:|
+| 1 | 4.6 / 6.1 ms | — |
+| 2 | 4.9 / 6.0 ms | 1.08 s |
+| 3 | 4.6 / 7.1 ms | 1.10 s |
+| 4 | 5.3 / 7.5 ms | 0.9–2.2 s |
+| 5 | 4.9 / 7.7 ms | 1.09 s |
+| 6 | 4.7 / 6.7 ms | 1.44–1.59 s |
+
+- Arena, eight players: 930 snapshots in 62 s, 2,753 bytes on average and 5,007 at most, which is 41 KB/s per client.
+- A 60 s Arena bot match at 60 Hz had one frame over 25 ms (200 ms).
+
+### B1 — NaN pixels on every staff member, and the Factory's rejected reflections
+
+- **Cause:** the vertical shade baked into staff vertex colours used `Math.pow(t, 0.7)`. Float error put the bottom row of each block a hair below 0, and a negative base returns NaN. Every staff mesh carried 72–864 NaN colour values.
+- **Effect in play:** a guard seen from 0.6 m drew 289 NaN pixels in a 1024x640 half-float buffer, 63 at 1.2 m and 2–20 at 3 m, with or without an environment map. Bloom and AO read those pixels.
+- **Effect on the Factory:** a guard stands one cell from the reflection probe, so the capture always contained NaN texels and was rejected with `render.reflections-rejected`.
+- **Change:** the shade input is clamped at 0. NaN pixels: 0 on Floors 1 and 5 at all three distances (36 views each).
+- **Factory look:** with the capture accepted, the metal wall panels reflected a dark hall and went nearly black. I compared environment intensities from 0.32 to 6 with raised fill light; none matched the readability of the neutral studio environment the floor has shipped with. The Factory rig now asks for that environment (`reflections: 'studio'`), so the look is unchanged, nothing is captured and no warning is logged.
+
+### B2 — Floor 6 load
+
+Cause recorded, no change. Floor 6 loads in 1.44–1.59 s after another floor against about 1.1 s for Floors 2–5, a ratio of 1.4. Its light count differs, so 10 world and 5 tool shaders compile again (36 programs against 20). A direct cold load takes 3.2 s, of which 1.9 s is texture upload. The 5.3 s seen in the audit was measured while other tests were running.
+
+### R2 — Slow session of 27 September on Floors 3 and 4
+
+Shown to be machine load. Idle, Floors 3 and 4 run at 4.6 and 5.3 ms median uncapped at 2x Retina on Ultra (217 and 189 fps).

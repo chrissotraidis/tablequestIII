@@ -31,7 +31,8 @@ function rounded(w, h, d) {
         geo = new RoundedBoxGeometry(w, h, d, 2, Math.min(w, h, d) * 0.18);
         const pos = geo.attributes.position, col = new Float32Array(pos.count * 3);
         for (let i = 0; i < pos.count; i++) {
-            const t = pos.getY(i) / h + 0.5, front = pos.getZ(i) / d + 0.5;
+            // Clamped: float error puts the bottom row a hair below 0, and a negative base makes pow() return NaN.
+            const t = Math.max(0, pos.getY(i) / h + 0.5), front = pos.getZ(i) / d + 0.5;
             const shade = 0.82 + 0.18 * Math.pow(t, 0.7) + 0.04 * front;
             col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = Math.min(1.06, shade);
         }

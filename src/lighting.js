@@ -18,6 +18,7 @@
  *   trim    — architectural trim colours (see trim.js)
  *   windows — glass cells: { side, from, to, y0, y1 } on a boundary, or { cellType } (see exterior.js)
  *   exterior— what is outside the glass: { kind, rain, seed } or null
+ *   reflections — 'studio' keeps the neutral studio environment instead of a capture of the floor
  *
  * Colours follow the classic per-floor palette (levels.js fogColor/ambient/
  * accent) so each floor keeps its mood; values were tuned against captures.
@@ -95,6 +96,9 @@ const RIGS = [
         panels: { color: 0xd0f0ff, intensity: 1.1 },
         exposure: 0.98,
         height: 2.3,
+        // A capture of this dark hall leaves the metal wall panels almost black (compared at
+        // intensities 0.32 to 6), so the Factory reflects the neutral studio environment.
+        reflections: 'studio',
         trim: { base: 0x33383e, crown: 0x2c3036, frame: 0x8a9096, beams: true, beamColor: 0x3a4048, metalFrames: true },
         windows: [{ side: 'top', from: 2, to: 45, y0: 1.35, y1: 2.3 }, { side: 'bottom', from: 2, to: 45, y0: 1.35, y1: 2.3 }],
         exterior: { kind: 'industrial', seed: 0x505 },
