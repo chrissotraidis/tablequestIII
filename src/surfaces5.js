@@ -76,11 +76,13 @@ export const BUILDERS5 = {
             fill(ctx, 'rgba(' + (60 + r() * 10 | 0) + ',' + (78 + r() * 10 | 0) + ',' + (104 + r() * 14 | 0) + ',0.25)', tx * 64, ty * 64, 64, 64);
         }
         const fine = noiseCanvas(11, { px: 256, cells: 64, octaves: 2 }), loop = noiseCanvas(12, { px: 256, cells: 128, octaves: 1 });
-        wash(ctx, fine, 'overlay', 0.55); wash(ctx, loop, 'soft-light', 0.5);
+        // 5.3: the 256 px noise is stretched eight times on a 2048 px floor and read as gravel.
+        // Most of the pile texture now comes from the texel-sharp grain.
+        wash(ctx, fine, 'overlay', 0.2); wash(ctx, loop, 'soft-light', 0.3); wash(ctx, fineGrain(), 'overlay', 0.45);
         wash(ctx, noiseCanvas(13, { px: 256, cells: 4, octaves: 4 }), 'multiply', 0.22); // traffic wear
         // flecks
         for (let i = 0; i < 2600; i++) { ctx.fillStyle = r() < 0.5 ? 'rgba(150,172,205,0.18)' : 'rgba(12,18,30,0.22)'; ctx.fillRect(r() * SIZE, r() * SIZE, 0.8, 0.8); }
-        wash(h, fine, 'source-over', 0.5); wash(h, loop, 'overlay', 0.6);
+        wash(h, fine, 'source-over', 0.14); wash(h, loop, 'overlay', 0.25); wash(h, fineGrain(), 'overlay', 0.3);
         ctx.strokeStyle = 'rgba(8,12,20,0.45)'; ctx.lineWidth = 0.8; h.strokeStyle = grey(0.3); h.lineWidth = 1;
         for (let i = 0; i <= SIZE; i += 64) for (const c of [ctx, h]) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i, SIZE); c.moveTo(0, i); c.lineTo(SIZE, i); c.stroke(); }
     },
