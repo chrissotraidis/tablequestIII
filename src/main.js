@@ -82,7 +82,10 @@ let roomEnvironment = null;
 const postfx = new PostFX(renderer, scene, camera, { quality: qualityName });
 postfx.enabled = localStorage.getItem('tq3d-postfx') !== 'off';
 
+const applyMenuScale = () => document.documentElement.style.setProperty('--menu-scale', Math.max(1, Math.min(1.5, window.innerWidth / 1180, window.innerHeight / 720)).toFixed(3));
+applyMenuScale();
 window.addEventListener('resize', () => {
+    applyMenuScale();
     renderPixelRatio = preferredPixelRatio();
     renderer.setPixelRatio(renderPixelRatio);
     renderer.setSize(window.innerWidth, window.innerHeight);

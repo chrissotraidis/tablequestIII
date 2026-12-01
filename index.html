@@ -1243,6 +1243,13 @@
         .mm-sub-overlay .level-item { padding: 8px 12px; font-size: 18px; letter-spacing: 2px; text-transform: uppercase; color: rgba(242,240,232,.6); border-left: 3px solid transparent; cursor: pointer; }
         .mm-sub-overlay .level-item.selected { color: #fff; border-left-color: #ffd35a; background: linear-gradient(90deg, rgba(255,211,90,.16), transparent 70%); }
         .mm-sub-overlay .key { font-family: inherit; }
+        /* 5.3: Instructions uses the shared panel type (it kept the old serif title and body) */
+        #menu-instructions .panel h2 { font-family: inherit; font-style: normal; text-align: left; text-shadow: none; }
+        #menu-instructions .panel h2::after { content: none; }
+        #menu-instructions .panel p { font-family: inherit; font-size: 15px; letter-spacing: 1px; color: rgba(242,240,232,.82); text-shadow: none; }
+        /* 5.3: sub-panels were laid out for a 1180x720 window and looked small on larger screens. They grow
+           with the window; --menu-scale is set in main.js. The scoreboard already fills the height. */
+        .mm-sub-overlay .panel, .mm-panel:not(.lb-panel) { zoom: var(--menu-scale, 1); }
         .opt-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-left: 3px solid transparent; font-size: 17px; letter-spacing: 2px; text-transform: uppercase; color: rgba(242,240,232,.6); cursor: pointer; gap: 40px; }
         .opt-row.selected { color: #fff; border-left-color: #ffd35a; background: linear-gradient(90deg, rgba(255,211,90,.16), transparent 70%); }
         .opt-value { display: flex; align-items: center; gap: 12px; min-width: 120px; justify-content: flex-end; }
@@ -2110,7 +2117,7 @@
                 <a id="gp-newtab" href="#" target="_blank" rel="noopener">OPEN IN A NEW TAB ↗</a>
             </div>
             <div id="gp-loading" class="gp-loading hidden">LOADING …</div>
-            <iframe id="gp-frame" title="Selected generation" allow="pointer-lock" src="about:blank"></iframe>
+            <iframe id="gp-frame" title="Selected generation" src="about:blank"></iframe>
         </div>
         <div id="menu-instructions" class="overlay hidden mm-sub-overlay">
             <div class="panel">
