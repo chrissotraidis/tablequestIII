@@ -90,3 +90,35 @@ Work them in order within each group. A goal that cannot be finished or proven i
 
 Every goal is done or logged as open with its reason, the gate passes on the last commit, and the branch is pushed.
 
+## 6. Status when the loop stopped
+
+The loop ran from 00:30 to about 02:15 JST on 2 December 2026. Details and evidence for every row are in `PROGRESS_5.3.md`, which also has a "How to continue" section.
+
+| ID | Status |
+|:--|:--|
+| B0 | Done |
+| B1 | Done. The NaN source is fixed; the Factory keeps the studio environment by choice |
+| B2 | Cause recorded, no change (ratio 1.4, inside the target) |
+| B3 | Done |
+| B4 | Done |
+| B5 | Done |
+| B6 | Done |
+| B7 | Done |
+| B8 | Open. Cosmetic console warnings, cause known |
+| T1 | Done |
+| T2 | Done |
+| T3 | Done |
+| T4 | No change. The slab is a flat prop beside a spawn, and spawns are frozen |
+| T5 | Penthouse done. Factory unchanged |
+| T6 | Done |
+| T7 | Done |
+| T8 | Wood done. Brushed metal reverted |
+| M1 | Done (68.5 to 6.0 KB/s at 15 Hz) |
+| M2 | Open. Not reproduced in three later matches |
+| M3 | Done |
+| M4 | Done (30 Hz, about 14 KB/s per client with eight clients) |
+| R1 | Done. No hitches found |
+| R2 | Done. Shown to be machine load |
+| U1 | Done, including Options on short windows |
+| Close-out | Done: gate, fixed shots, collision signatures, 5.3.0, CHANGELOG, boss report |
+

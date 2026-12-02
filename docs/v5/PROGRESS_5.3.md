@@ -265,9 +265,55 @@ Pair: `shots/loop-5.3/T8-wood-panelling.jpg`.
 
 `tools/test_arena_connection.mjs` now fails if the Arena socket stops negotiating compression.
 
+### U1 follow-up — Options on short windows
+
+- Options is the tallest sub-panel (744 px unscaled). At 1.39x on a 1728x1000 window it overflowed the screen by 27 px, and at 1280x720 it already overflowed by 12 px before this loop.
+- The panel scale is now limited so Options fits with a 20 px margin, and on windows shorter than 784 px Options alone shrinks (to 0.85x at most). Options, Floor Select, Versions and Instructions fit at all nine sizes tested, from 1100x640 to 2560x1440.
+- Mouse clicks land correctly on the scaled panels: an Options row toggles, a Floor Select floor selects and plays, and a Pause item activates.
+
+### Campaign and soak on the final build
+
+- **Autopilot campaign:** Floors 1–5 cleared with 0 page errors; the bot loses to the boss as before. Floor 5 took 19 deaths, against 8 in the run before the loop and 13 in the 5.0 run. Balance values are untouched and the bot's fights are random, but I ran it once, so this is not a controlled comparison.
+- **Arena soak, 5 minutes at 30 Hz snapshots with seven bots:** server memory 90.7 MB at the start and 90.8 MB at the end, tick p95 0.68 ms, 0 server errors, two rounds.
+- **Arena bot match, 60 s in the browser:** no frame over 16.8 ms.
+
 ## Open after this loop
 
 - B8 above (cosmetic console warnings, cause known).
 - M2: one unexplained 200 ms frame in the first of four Arena bot matches. The last 60 s match, at 30 Hz snapshots, had no frame over 16.8 ms.
 - No Arena round has been played by two people on two networks, and I could not move a player in the headless browser (no pointer lock), so the 30 Hz and compression changes are verified by the server suites, the eight-browser smoke test, the jittered-snapshot simulation and the two probes, not by play.
 - Nothing here was judged on a real display or by ear.
+- The Factory still crushes its far walls to black. Its captured reflections made that worse, so the look is unchanged from 5.2 (see B1).
+- Brushed metal is soft at arm's length; one attempt looked no better and was reverted (see T8).
+- Touch controls and phone layouts were out of scope.
+
+## How to continue
+
+State when the loop stopped (2 December 2026):
+
+- Branch `codex/v5.3-perf`, pushed to GitHub, 5.3.0 in `package.json`. It is ahead of `main` (5.2, `77f4551`) and has no pull request. Nothing is merged, tagged, released or deployed.
+- `npm run gate` passes on the last commit. `dist/` is rebuilt and committed.
+
+To pick the work up:
+
+1. `git checkout codex/v5.3-perf && npm install`
+2. `npm run gate` (about 90 s). It rewrites two screenshots under `docs/evidence/arena`; run `git checkout -- docs/evidence/arena` afterwards.
+3. Play it: `npm run serve:arena` serves the built game, Arena and scoreboard on http://127.0.0.1:4180/, or `npm run dev` serves the source on http://localhost:5174/.
+4. Measure:
+   - `node tools/v5_shots.mjs http://127.0.0.1:4180/ docs/v5/shots/current` for the 14 fixed shots with frame times
+   - `node tools/collision_sig.mjs http://127.0.0.1:4180/` for the six collision signatures
+   - `node tools/measure_arena_wire.mjs` for Arena bandwidth
+   - `TURBO=8 node tools/campaign.mjs http://127.0.0.1:4180/ /tmp/campaign.json` for the autopilot campaign
+
+Decisions waiting for Chris:
+
+- Merge to `main`, tag `v5.3-modern` and publish a release.
+- Deploy: `npm run package:vps` builds the server package (see `docs/online/VPS_DEPLOY.md`). The Arena protocol number is unchanged, but the server and client must be deployed together because snapshots now arrive at 30 Hz and compressed.
+- Whether the boss needs a balance change. The numbers allow a win and one is on record from September (see the boss report), but none has been recorded on 5.x.
+
+Suggested next work, in order:
+
+1. A hand playtest of the campaign on a real display with sound, and a two-person Arena round on two networks. Both are the largest unverified areas.
+2. B8, the console warnings when a floor starts during the menu warm-up: wait for the backdrop's shaders before disposing it.
+3. The Factory's dark walls and brushed metal.
+4. Touch controls and phone layouts, if wanted.

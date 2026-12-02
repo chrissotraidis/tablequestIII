@@ -21,7 +21,7 @@ Same floors, tools, music, intro and rules as 5.2. Collision is identical on all
   - plants have broad leaves
 - **Menus and HUD:**
   - the main menu fits from 1100x640 to 1920x1080 (its plaques were cut off at 1440x900)
-  - Floor Select, Options, Versions, Instructions and Pause grow with the window
+  - Floor Select, Options, Versions, Instructions and Pause grow with the window, and Options fits on short windows
   - Arena's lobby and match menu use the campaign's panel style
   - Arena's feed lists eliminations only, and hints use the notice above the bench
   - the boss floor shows a dash instead of "0/0" tables

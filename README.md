@@ -293,6 +293,8 @@ screenshot evidence. **Start at [`docs/modern/INDEX.md`](docs/modern/INDEX.md).*
 | [`docs/modern/design.md`](docs/modern/design.md) | Design chapter for the modern presentation |
 | [`docs/evidence/comparison.md`](docs/evidence/comparison.md) | Classic vs modern, every screen and floor side by side |
 | [`classic/design.md`](classic/design.md), [`classic/design-qa.md`](classic/design-qa.md) | The classic generation's own design notes and menu QA |
+| [`docs/v5/GOAL_LOOP.md`](docs/v5/GOAL_LOOP.md), [`docs/v5/PROGRESS.md`](docs/v5/PROGRESS.md) | Table Quest 5.0: the modernization plan and its log; 5.1 and 5.2 are in `PROGRESS_5.1.md` and `PROGRESS_5.2.md` |
+| [`docs/v5/GOAL_LOOP_5.3.md`](docs/v5/GOAL_LOOP_5.3.md), [`docs/v5/PROGRESS_5.3.md`](docs/v5/PROGRESS_5.3.md) | Table Quest 5.3: goals, status of each, measurements, open items and how to continue |
 | [`CHANGELOG.md`](CHANGELOG.md) | Release notes |
 | [`docs/online/GOAL_LOOP.md`](docs/online/GOAL_LOOP.md) | Stable baseline, goals and acceptance gates for social links, Zo preparation and Arena planning |
 | [`docs/online/PROGRESS.md`](docs/online/PROGRESS.md) | Implementation evidence and remaining live deployment checks |
