@@ -82,7 +82,14 @@ let roomEnvironment = null;
 const postfx = new PostFX(renderer, scene, camera, { quality: qualityName });
 postfx.enabled = localStorage.getItem('tq3d-postfx') !== 'off';
 
-const applyMenuScale = () => document.documentElement.style.setProperty('--menu-scale', Math.max(1, Math.min(1.5, window.innerWidth / 1180, window.innerHeight / 720)).toFixed(3));
+// Menu sub-panels grow with the window. Options is the tallest (744 px unscaled): it limits the growth,
+// and on windows shorter than 784 px it alone shrinks so its last rows stay on screen.
+function applyMenuScale() {
+    const fit = Math.min(window.innerWidth / 1180, (window.innerHeight - 40) / 744);
+    const root = document.documentElement.style;
+    root.setProperty('--menu-scale', Math.max(1, Math.min(1.5, fit)).toFixed(3));
+    root.setProperty('--options-scale', Math.max(0.85, Math.min(1.5, fit)).toFixed(3));
+}
 applyMenuScale();
 window.addEventListener('resize', () => {
     applyMenuScale();
