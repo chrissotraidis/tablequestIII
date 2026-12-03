@@ -25,6 +25,7 @@
   <img alt="Single HTML build" src="https://img.shields.io/badge/build-single_HTML-c9a227?style=flat-square" />
   <img alt="Version 5.2" src="https://img.shields.io/badge/version-5.2-2f6fd8?style=flat-square" />
   <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-2f855a?style=flat-square" />
+  <a href="https://discord.gg/xwHfUD2bxW"><img alt="Join the Discord" src="https://img.shields.io/badge/Discord-join%20the%20community-5865F2?style=flat-square&logo=discord&logoColor=white" /></a>
 </p>
 
 > **They took the tables. She's taking them back.**
